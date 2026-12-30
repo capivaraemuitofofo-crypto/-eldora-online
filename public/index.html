@@ -493,11 +493,7 @@ for (let s of [-1, 1])
   }
 juntar(mata);
 // Praça simétrica. As fachadas mais próximas ficam a mais de 16 m do centro.
-chao(fixo, grama, 0, 0, 0, 132, 132);
-chao(fixo, rua, 0, 0.017, 0, 34, 34);
 for (let s of [-1, 1]) {
-  chao(fixo, terra, 0, 0.012, s * 35, 6, 36);
-  chao(fixo, terra, s * 35, 0.012, 0, 36, 6);
   for (let k of [-12, 0, 12]) {
     let u = k || 0;
     if (k === 0) continue;
@@ -537,10 +533,7 @@ for (let i = 0; i < 230; i++) {
     obst.push([x, z, 0.38, 0.38]);
   }
 }
-for (let i = 0; i < 12; i++) {
-  let a = (i * PI) / 6;
-  K(fixo, 0x756880, 72 * cos(a), 4, 72 * sin(a), 16, 24 + rnd() * 23, 16);
-}
+
 // Jardins e estandartes em pares mantêm o centro da praça livre.
 for (let i = 0; i < 4; i++) {
   let w = grupo(fixo);
@@ -589,10 +582,7 @@ sky.frustumCulled=false; sky.renderOrder=-100; cena.add(sky);
 const water = new T.Mesh(new T.PlaneGeometry(900,900),new T.ShaderMaterial({uniforms:{time:{value:0}},vertexShader:`varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,fragmentShader:`varying vec3 p;uniform float time;void main(){float w=sin(p.x*.23+time*.7)+sin(p.z*.32-time*.9)+sin((p.x+p.z)*.17+time*.4);vec3 c=mix(vec3(.04,.39,.57),vec3(.24,.85,.79),.5+.15*w);float edge=abs(max(abs(p.x),abs(p.z))-66.);float foam=(1.-smoothstep(.2,2.5,edge))*smoothstep(-.5,1.5,w);c=mix(c,vec3(.95,1.,1.),foam*.8);gl_FragColor=vec4(c,1.);}`}));water.rotation.x=-Math.PI/2;water.position.y=-2;panorama.add(water);
 const scenery=grupo(panorama);let vr=2027;const visualRandom=()=>((vr=vr*16807%2147483647)/2147483647);
 B(scenery,0x8395a1,0,-4,0,132,5,132);
-for(let i=0;i<28;i++){let a=i*Math.PI*2/28,r=150+visualRandom()*65;K(scenery, [0x9299bb,0x778ea9,0xa4a8ca][i%3],Math.cos(a)*r,12,Math.sin(a)*r,35+visualRandom()*25,45+visualRandom()*75,35+visualRandom()*25);}
 for(let i=0;i<20;i++){let x=-180+visualRandom()*360,z=-180+visualRandom()*360;for(let j=0;j<4;j++) O(scenery,0xffe9e4,x+j*8,75+visualRandom()*5,z,13,5,9);}
-for(let i=-5;i<=5;i++){for(let side of [-1,1]){if(i!==0||side!==1) wallBox(B(scenery,0xc9c3b7,i*11,3,side*63,10.8,6,2));if(i!==0) wallBox(B(scenery,0xc9c3b7,side*63,3,i*11,2,6,10.8));}}
-for(let x of [-60,60])for(let z of [-60,60]){C(scenery,0xd9d1bf,x,5,z,4,10,4);K(scenery,0xa7444e,x,13,z,5,7,5);}
 // Catedral ao fundo, fora da área de colisão original.
 wallBox(B(scenery,0xe5d7bf,0,7,-57,19,14,9));for(let x of [-8,8]){C(scenery,0xe5d7bf,x,12,-57,3,24,3);K(scenery,0x526fa4,x,28,-57,4,8,4);}
 // Bridge deck, masonry voussoirs and raised lookout.
@@ -601,8 +591,160 @@ for(let z=65;z<=127;z+=3)for(let x of [-3.8,3.8]){B(scenery,0xd8d0c2,x,.55,z,.45
 for(let z=72;z<=120;z+=12){for(let x of [-3,3]){for(let i=0;i<13;i++){let a=i*Math.PI/12;B(scenery,i%2?0xb3ada4:0xd2c8b8,x,-5+4.4*Math.sin(a),z+4.4*Math.cos(a),1.6,1.15,1.15,a-Math.PI/2);}}B(scenery,0xa8a7a5,0,-4,z-6,7,7,2);}
 B(scenery,0x8e9699,0,-3,147,48,6,42);B(scenery,0x8fcb45,0,-.15,147,48,.3,42);
 for(let x of [-20,20])for(let z=132;z<168;z+=9){O(scenery,0x76bd43,x,.6,z,1.7,1.3,1.7);}
-for(let i=0;i<12;i++){let a=i*Math.PI/6;O(scenery,0x94c94f,Math.cos(a)*155,-1,Math.sin(a)*155,22,8,18);}
 juntar(scenery);
+// 1 unidade = 1 m. Malha de 4 m compartilhada entre física e renderização.
+const WORLD_X=125000,WORLD_Z=120000,SIDE=56,land=grupo(vila),tiles=new Map();
+let season=0,clockOffset=0,lastCell='',lastSeason=-1;
+const seasons=['Primavera','Verão','Outono','Inverno'];
+const wrapD=(v,n)=>v-n*Math.round(v/n);
+function caveAt(x,z){
+ const u=wrapD(x,672),v=wrapD(z-224,672);
+ return [u,v];
+}
+function bed(x,z){
+ const r=max(abs(x),abs(z));if(r<=168)return 0;
+ const [u,v]=caveAt(x,z);
+ const meander=x+43*sin(z*.018)+19*sin(z*.037+x*.01);
+ const ridge=Math.pow(.5+.5*cos(meander*.028+sin(z*.008)),4);
+ const h=5+5*sin(.022*x+.012*z)+4*cos(z*.028)+3*sin((x-z)*.041)
+   +ridge*(36+19*sin(z*.017+x*.009))+13*sin(x*.007+z*.011);
+ const pond=hypot((x-49)/29,(z-221)/20);
+ const peak=49*Math.exp(-(((x+54+12*sin(z*.048))/31)**2+((z-249)/45)**2));
+ const H=mix(-5.8, max(-7,h,peak),suave(pond,.6,1.36));
+ return H*suave(r,168,204)*suave(max(abs(u)-11,abs(v)-18),0,24);
+}
+function elevation(x,z){
+ if(max(abs(x),abs(z))<=168)return 0;
+ const a=Math.floor(x/4)*4,b=Math.floor(z/4)*4,u=(x-a)/4,v=(z-b)/4;
+ const h=bed(a+4,b),k=bed(a,b+4);
+ return u+v<=1?bed(a,b)*(1-u-v)+u*h+v*k:bed(a+4,b+4)*(u+v-1)+(1-v)*h+(1-u)*k;
+}
+function floorAt(x,z){const y=elevation(x,z);return season===3?max(-1.95,y):y;}
+function inTunnel(x,z){const [u,v]=caveAt(x,z);return abs(u)<5&&abs(v)<15;}
+function fieldFree(x,z){
+ if(abs(x)>WORLD_X||abs(z)>WORLD_Z)return false;
+ const [u,v]=caveAt(x,z);
+ if(abs(v)<14.6&&abs(u)>3.65&&abs(u)<10)return false;
+ if(season!==3&&elevation(x,z)<-2.32)return false;
+ const t=tiles.get(Math.floor(x/SIDE)+','+Math.floor(z/SIDE));
+ return !t||!t.trees.some(([a,b])=>(x-a)**2+(z-b)**2<.62);
+}
+const puddleRT=new T.WebGLRenderTarget(384,256),puddleVP=new T.Matrix4();
+const seasonU={value:0},wetU={value:0};
+const dirtMat=new T.MeshToonMaterial({gradientMap:toonRamp});
+dirtMat.onBeforeCompile=sh=>{
+ Object.assign(sh.uniforms,{seasonE:seasonU,wetE:wetU,mudMap:{value:puddleRT.texture},mudVP:{value:puddleVP}});
+ sh.vertexShader='varying vec3 eldP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\neldP=(modelMatrix*vec4(position,1.)).xyz;');
+ sh.fragmentShader=`varying vec3 eldP;
+ uniform float seasonE,wetE;
+ uniform mat4 mudVP;
+ uniform sampler2D mudMap;
+ float hashE(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+ float noiseE(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(hashE(i),hashE(i+vec2(1,0)),f.x),mix(hashE(i+vec2(0,1)),hashE(i+vec2(1)),f.x),f.y);}
+ `+sh.fragmentShader.replace('#include <color_fragment>',`
+ vec2 g=eldP.xz;
+ float bigE=noiseE(g*.087),nE=noiseE(g*.67),grainE=noiseE(g*5.3);
+ float pathE=min(abs(g.x+1.5*sin(g.y*.11)),abs(g.y+sin(g.x*.17)));
+ float plazaE=min(pathE-2.4,length(g)-10.4);
+ float trailE=mix(plazaE,abs(g.x+9.*sin(g.y*.036))-2.3,smoothstep(68.,120.,length(g)));
+ float dirtE=1.-smoothstep(-.8,.9,trailE+1.6*(bigE-.5)+nE-.5);
+ float mudE=1.-smoothstep(.22,.54,bigE*.62+nE*.38);
+ vec3 grassE=mix(vec3(.07,.26,.046),vec3(.44,.69,.105),bigE);
+ if(seasonE==1.)grassE*=vec3(.8,.9,.83);
+ if(seasonE==2.)grassE=mix(grassE,vec3(.62,.29,.05),.65);
+ vec3 baseE=mix(grassE,mix(vec3(.51,.28,.124),vec3(.14,.062,.032),mudE),dirtE);
+ baseE=mix(baseE,vec3(.25,.255,.285),smoothstep(17.,32.,eldP.y+5.*nE));
+ float snowE=smoothstep(30.,39.,eldP.y+6.*nE);
+ if(seasonE==3.)snowE=max(snowE,.96-.64*dirtE);
+ baseE=mix(baseE,vec3(.83,.91,1.),snowE);
+ diffuseColor.rgb=baseE*(.79+.22*nE+.19*grainE);
+ `).replace('#include <opaque_fragment>',`
+ float poolE=max(1.-smoothstep(.25,.35,bigE*.52+nE*.48),1.-smoothstep(.82,1.,length((g-vec2(1.5,6.5))*vec2(.47,.92))+.24*nE));
+ float puddleE=poolE*dirtE*(1.-smoothstep(.01,.14,abs(eldP.y)))*(1.-snowE);
+ vec4 mpE=mudVP*vec4(eldP,1.);
+ vec2 uvE=mpE.xy/max(mpE.w,.001)+vec2(nE-.5,grainE-.5)*.007;
+ vec3 reflE=vec3(.65,.75,.94);
+ if(wetE>.5&&mpE.w>0.&&min(uvE.x,uvE.y)>.001&&max(uvE.x,uvE.y)<.999)reflE=texture2D(mudMap,uvE).rgb;
+ outgoingLight=mix(outgoingLight,reflE,puddleE*(.36+.42*pow(1.-abs(normalize(cameraPosition-eldP).y),2.)));
+ #include <opaque_fragment>`);
+};
+const meadow=chao(vila,dirtMat,0,0,0,132,132);meadow.receiveShadow=true;
+const leafMat=new T.MeshToonMaterial({gradientMap:toonRamp}),treeGeo=new T.CylinderGeometry(.22,.39,4,6),rockGeo=new T.IcosahedronGeometry(1,0);
+const rockMat=mat(0x666579),woodMat=mat(tronco);
+function growTile(i,j){
+ const X=i*SIDE,Z=j*SIDE,root=grupo(land,X,0,Z),trees=[];
+ let state=(Math.imul(i,73856093)^Math.imul(j,19349663)^17147)>>>0;
+ const rand=()=>((state=(Math.imul(1664525,state)+1013904223)>>>0)/4294967296);
+ const geo=new T.PlaneGeometry(SIDE,SIDE,14,14);geo.rotateX(-PI/2);geo.translate(28,0,28);
+ const a=geo.attributes.position;
+ for(let k=0;k<a.count;k++)a.setY(k,bed(X+a.getX(k),Z+a.getZ(k)));
+ geo.computeVertexNormals();const ground=new T.Mesh(geo,dirtMat);root.add(ground);
+ const instances=[];
+ function scatter(geometry,material,rows){
+  if(!rows.length)return;
+  const batch=new T.InstancedMesh(geometry,material,rows.length),obj=new T.Object3D();
+  rows.forEach(([x,y,z,sx,sy,sz,rot=0],k)=>{obj.position.set(x,y,z);obj.scale.set(sx,sy,sz);obj.rotation.z=rot;obj.updateMatrix();batch.setMatrixAt(k,obj.matrix);});
+  root.add(batch);instances.push(batch);
+ }
+ const logs=[],crowns=[],rocks=[],gems=[];
+ for(let n=0;n<13;n++){
+  const x=1+54*rand(),z=1+54*rand(),wx=X+x,wz=Z+z,h=elevation(wx,wz),[u,v]=caveAt(wx,wz);
+  if(h<-.5||h>29||(abs(u)<13&&abs(v)<21)||abs(wx+9*sin(wz*.036))<3.3)continue;
+  const s=.65+rand()*.76;
+  logs.push([x,h+1.7*s,z,s,s,s]);trees.push([wx,wz]);
+  crowns.push([x,h+4*s,z,2.45*s,2.15*s,2.2*s],[x+.65*s,h+5.4*s,z,1.75*s,1.8*s,1.66*s]);
+ }
+ scatter(treeGeo,woodMat,logs);scatter(rockGeo,leafMat,crowns);
+ if(i%12===0&&(j-4)%12===0){
+  for(let k=-12;k<=12;k+=4){
+   for(const sign of [-1,1]){
+    rocks.push([sign*7,2.3,k,3.5,5+rand(),3.9],[sign*4.6,6.5,k,3.6,3.5,4.1,sign*.4]);
+    gems.push([sign*3.9,.9,k,.34,1.6,.48,-sign*.25]);
+   }
+   rocks.push([0,9,k,6.4,3.7+rand(),4.6]);
+  }
+  scatter(rockGeo,rockMat,rocks);scatter(cone,celeste,gems);
+ }
+ return {root,ground,trees,dispose(){root.removeFromParent();geo.dispose();for(const b of instances)b.dispose();}};
+}
+function streamLand(x,z){
+ const i=Math.floor(x/SIDE),j=Math.floor(z/SIDE),key=i+','+j;
+ if(lastCell===key)return;lastCell=key;
+ const keep=new Set();
+ for(let u=i-4;u<=i+4;u++)for(let v=j-4;v<=j+4;v++){
+  if(u>=-3&&u<3&&v>=-3&&v<3)continue;
+  if(abs(u*SIDE+28)>WORLD_X+28||abs(v*SIDE+28)>WORLD_Z+28)continue;
+  const id=u+','+v;keep.add(id);if(!tiles.has(id))tiles.set(id,growTile(u,v));
+ }
+ for(const [id,t] of tiles)if(!keep.has(id)){t.dispose();tiles.delete(id);}
+}
+const frost=chao(vila,new T.MeshPhongMaterial({color:0x99d9ef,shininess:95,specular:0xf2feff}),0,-1.95,0,900,900);
+function weather(x,z){
+ season=Math.floor((Date.now()+clockOffset)/900000)%4;
+ seasonU.value=season;
+ if(lastSeason!==season){
+  lastSeason=season;leafMat.color.setHex([0x78ca4d,0x25865a,0xe0802e,0xc8e6f0][season]);
+  frost.visible=season===3;
+ }
+ streamLand(x,z);sky.position.copy(cam.position);water.position.x=frost.position.x=x;water.position.z=frost.position.z=z;
+ const cave=inTunnel(x,z);
+ cena.fog.density=cave?.039:max(abs(x),abs(z))>140?.0105:.008;
+ luzCeu.intensity=cave?.59:1.7;sol.intensity=cave?.37:2.16;
+}
+let passFrame=0;
+function reflectAt(y,target,matrix){
+ mirrorCam.copy(cam);const d=cam.getWorldDirection(new T.Vector3());d.y=-d.y;
+ mirrorCam.position.y=2*y-cam.position.y;mirrorCam.up.set(0,1,0);
+ mirrorCam.lookAt(mirrorCam.position.clone().add(d));mirrorCam.updateMatrixWorld();
+ matrix.copy(mirrorBias).multiply(mirrorCam.projectionMatrix).multiply(mirrorCam.matrixWorldInverse);
+ const old=render.getRenderTarget(),ice=frost.visible,wet=wetU.value;
+ water.visible=frost.visible=false;wetU.value=0;
+ meadow.visible=false;for(const t of tiles.values())t.ground.visible=false;
+ try{render.setRenderTarget(target);renderWorld(mirrorCam);}
+ finally{render.setRenderTarget(old);water.visible=true;frost.visible=ice;meadow.visible=true;for(const t of tiles.values())t.ground.visible=true;wetU.value=wet;}
+}
+
 render.shadowMap.enabled=!pix;render.shadowMap.autoUpdate=false;render.shadowMap.type=T.PCFSoftShadowMap;sol.castShadow=!pix;sol.shadow.mapSize.set(1024,1024);Object.assign(sol.shadow.camera,{left:-38,right:38,top:38,bottom:-38,near:1,far:130});sol.shadow.camera.updateProjectionMatrix();sol.shadow.bias=-.0005;sol.shadow.normalBias=.04;
 fixo.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.receiveShadow=true;o.castShadow=o.geometry!==plano;}});
 
@@ -613,7 +755,12 @@ const mirrorCam=cam.clone(),mirrorMatrix=new T.Matrix4(),mirrorBias=new T.Matrix
 const sunScreen=new T.Vector3();let fxFrame=0;
 const fxMat=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{image:{value:fxTarget.texture},pixel:{value:new T.Vector2()},sun:{value:new T.Vector2()},rays:{value:0}},vertexShader:`varying vec2 uv0;void main(){uv0=uv;gl_Position=vec4(position.xy,0.,1.);}`,fragmentShader:`varying vec2 uv0;uniform sampler2D image;uniform vec2 pixel,sun;uniform float rays;vec3 bright(vec2 p){return max(texture2D(image,p).rgb-vec3(.68),0.);}void main(){vec3 c=texture2D(image,uv0).rgb;vec3 b=vec3(0.);for(int i=0;i<8;i++){float a=float(i)*.785398;b+=bright(uv0+vec2(cos(a),sin(a))*pixel*6.);b+=bright(uv0+vec2(cos(a),sin(a))*pixel*15.);}vec3 r=vec3(0.);for(int i=1;i<=12;i++){r+=bright(mix(uv0,sun,float(i)*.035));}gl_FragColor=vec4(c+b*.045+r*.018*rays,1.);}`});fxScene.add(new T.Mesh(new T.PlaneGeometry(2,2),fxMat));
 water.material.uniforms.reflection={value:mirrorTarget.texture};water.material.uniforms.reflectionMatrix={value:mirrorMatrix};water.material.vertexShader=water.material.vertexShader.replace('varying vec3 p;','varying vec3 p;varying vec4 reflected;uniform mat4 reflectionMatrix;').replace('gl_Position=','reflected=reflectionMatrix*vec4(p,1.);gl_Position=');water.material.fragmentShader=water.material.fragmentShader.replace('varying vec3 p;','varying vec3 p;varying vec4 reflected;uniform sampler2D reflection;').replace('gl_FragColor=vec4(c,1.);','vec2 uv=reflected.xy/reflected.w+vec2(sin(p.z*.4+time),cos(p.x*.4-time))*.008;vec3 refl=texture2D(reflection,clamp(uv,0.,1.)).rgb;c=mix(c,refl,.36);gl_FragColor=vec4(c,1.);');water.material.needsUpdate=true;
-function renderEldora(){if(pix){renderWorld(cam,true);return;}const size=render.getDrawingBufferSize(new T.Vector2()); if(eldQuality==='low'){render.setRenderTarget(null);renderWorld(cam,true);return;}if(fxTarget.width!==size.x||fxTarget.height!==size.y){fxTarget.setSize(size.x,size.y);fxMat.uniforms.pixel.value.set(1/size.x,1/size.y);}if(water.visible&&panorama.visible&&vila.visible&&fxFrame++%(eldQuality==='high'?2:5)===0){cam.updateMatrixWorld();const dir=cam.getWorldDirection(new T.Vector3());mirrorCam.copy(cam);mirrorCam.position.y=-4-cam.position.y;dir.y=-dir.y;mirrorCam.up.set(0,1,0);mirrorCam.lookAt(mirrorCam.position.clone().add(dir));mirrorCam.updateMatrixWorld();mirrorMatrix.copy(mirrorBias).multiply(mirrorCam.projectionMatrix).multiply(mirrorCam.matrixWorldInverse);water.visible=false;render.setRenderTarget(mirrorTarget);renderWorld(mirrorCam);water.visible=true;}sunScreen.copy(cam.position).add(new T.Vector3(.7,.35,.4).normalize().multiplyScalar(200)).project(cam);fxMat.uniforms.sun.value.set(sunScreen.x*.5+.5,sunScreen.y*.5+.5);fxMat.uniforms.rays.value=cam.getWorldDirection(new T.Vector3()).dot(new T.Vector3(.7,.35,.4))>0?1:0;render.setRenderTarget(fxTarget);renderWorld(cam,true);render.setRenderTarget(null);render.render(fxScene,fxCam);}
+function renderEldora(){if(vila.visible){weather(px,pz);cam.updateMatrixWorld(true);}else sky.position.set(0,0,0);wetU.value=0;if(pix){renderWorld(cam,true);return;}const size=render.getDrawingBufferSize(new T.Vector2()); if(eldQuality==='low'){render.setRenderTarget(null);renderWorld(cam,true);return;}if(fxTarget.width!==size.x||fxTarget.height!==size.y){fxTarget.setSize(size.x,size.y);fxMat.uniforms.pixel.value.set(1/size.x,1/size.y);}if(vila.visible){
+ const step=eldQuality==='high'?2:5;
+ if(passFrame%step===0&&season!==3)reflectAt(-2,mirrorTarget,mirrorMatrix);
+ if((passFrame%step===1||passFrame===0)&&season!==3&&cam.position.y<14)reflectAt(0,puddleRT,puddleVP);
+ wetU.value=season===3||cam.position.y>=14?0:1;passFrame++;
+}sunScreen.copy(cam.position).add(new T.Vector3(.7,.35,.4).normalize().multiplyScalar(200)).project(cam);fxMat.uniforms.sun.value.set(sunScreen.x*.5+.5,sunScreen.y*.5+.5);fxMat.uniforms.rays.value=cam.getWorldDirection(new T.Vector3()).dot(new T.Vector3(.7,.35,.4))>0?1:0;render.setRenderTarget(fxTarget);renderWorld(cam,true);render.setRenderTarget(null);render.render(fxScene,fxCam);}
 const agua = new T.MeshPhongMaterial({
   color: 0x25aec9,
   emissive: 0x124450,
@@ -841,6 +988,7 @@ function fera() {
   return { g, b };
 }
 const bichos = Array.from({ length: 5 }, fera);
+const matFloco=new T.MeshBasicMaterial({color:0xf4fcff}),matFolha=new T.MeshBasicMaterial({color:0xf09b37}),matPetala=new T.MeshBasicMaterial({color:0xffc9df});
 const poeira = new T.InstancedMesh(caixa, luz, 130);
 poeira.frustumCulled = false;
 cena.add(poeira);
@@ -859,10 +1007,10 @@ function particulas(t, x, z, explodir) {
     } else {
       temp.position.set(
         x + cos(a) * ((i % 11) + 2) + sin(u * 6),
-        u * 6,
+        jogando&&season!==1?(1-u)*8:u*6,
         z + sin(a) * (i % 13),
       );
-      temp.scale.setScalar(0.018 + 0.01 * sin(tempo * 3 + i));
+      temp.scale.setScalar((jogando&&season!==1?.058:.018) + 0.01 * sin(tempo * 3 + i));
     }
     temp.rotation.set(a, t, 0);
     temp.updateMatrix();
@@ -1184,9 +1332,12 @@ let px = 0,
   joystick = null,
   olhar = null,
   passoSom = 0;
+let lastShore={x:0,z:8.5};
+function onIsland(x,z){return max(abs(x),abs(z))<=49||(abs(x)<3.15&&z>=48&&z<=130)||(abs(x)<23&&z>=128&&z<=168);}
 function livre(x, z) {
   if (hypot(x,z)<3.99) return false;
-  if(max(abs(x),abs(z))>49 && !(abs(x)<3.15 && z>=48 && z<=130) && !(abs(x)<23 && z>=128 && z<=167)) return false;
+  if(max(abs(x),abs(z))>=168)return fieldFree(x,z);
+  if(!onIsland(x,z))return false;
   return !obst.some(
     ([a, b, w, h]) => abs(x - a) < w + 0.36 && abs(z - b) < h + 0.36,
   );
@@ -1370,6 +1521,18 @@ function pular() {
 }
 function jogarCamera() {
   vista(px, pz, yaw, altura);
+  const baseY=floorAt(px,pz);
+  cam.position.y+=baseY;
+  if(max(abs(px),abs(pz))>150){
+   const aim=new T.Vector3(px,baseY+1+altura*.3,pz),goal=cam.position.clone();
+   for(let k=1;k<=18;k++){
+    const q=aim.clone().lerp(goal,k/18),[u,v]=caveAt(q.x,q.z);
+    if(q.y<floorAt(q.x,q.z)+.32||(abs(v)<16&&(abs(u)<10&&abs(u)>3.4||abs(u)<4&&q.y>4.3))){
+     cam.position.copy(aim).lerp(goal,max(.12,(k-1)/18));break;
+    }
+   }
+   cam.lookAt(aim);
+  }
 }
 function vista(px, pz, yaw, altura) {
   let d = pix ? 14 : 8.4,
@@ -1408,6 +1571,11 @@ function vista(px, pz, yaw, altura) {
   cam.lookAt(px - avanco * sin(yaw), 1 + altura * 0.29, pz - avanco * cos(yaw));
 }
 function jogo(dt, agora) {
+  if(Math.floor((Date.now()+clockOffset)/900000)%4!==3&&
+    (elevation(px,pz)<-2.32||max(abs(px),abs(pz))<168&&!onIsland(px,pz))){
+    px=lastShore.x;pz=lastShore.z;avisar('Degelo · você voltou à margem');
+  }
+  if((max(abs(px),abs(pz))>=168&&elevation(px,pz)>-.6)||onIsland(px,pz))lastShore={x:px,z:pz};
   if (abriu || socket?.readyState!==1 || !ownId) {jogarCamera();renderEldora();return;}
   let x =
       jx +
@@ -1436,6 +1604,7 @@ function jogo(dt, agora) {
   ataque = max(0, ataque - dt);beber=max(0,beber-dt);if(golpePendente&&ataque<=golpeMax*.42){golpePendente=false;resolverGolpe();}hud();
   if (acao || teclas[" "]) usar();
   pose(heroi, px, pz, angulo, passos, ad);
+  heroi.raiz.position.y=floorAt(px,pz);
   heroi.corpo.position.y += altura;
   if (altura) {
     heroi.pernas[1].rotation.x = -1;
@@ -1498,6 +1667,8 @@ function jogo(dt, agora) {
   if (agora > msgAte) $("aviso").textContent = "";
   fonte(tempo);
   particulas(tempo, px, pz, false);
+  poeira.position.y=floorAt(px,pz);poeira.visible=!inTunnel(px,pz);
+  poeira.material=season===3||poeira.position.y>32?matFloco:season===2?matFolha:season===0?matPetala:luz;
   jogarCamera();
   onlineFrame();
   atualizarArcano();
@@ -1622,7 +1793,7 @@ function quadro() {
 const onlineLabel=document.createElement('div');onlineLabel.style.cssText='position:fixed;top:52px;left:50%;transform:translateX(-50%);background:#18251de0;color:white;padding:6px 12px;border-radius:8px;z-index:999;pointer-events:none;font:13px sans-serif';document.body.append(onlineLabel);
 let socket, ownId, remote=new Map(), onlineCount=0;
 function clearRemote(){for(const v of remote.values())v.model.raiz.removeFromParent();remote.clear();}
-function connectOnline(){if(!/^https?:$/.test(location.protocol)){onlineLabel.textContent='Abra pelo servidor online';return;}onlineLabel.textContent='Conectando…';socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);socket.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.type==='hello'){ownId=m.id;if(accountToken)socket.send(JSON.stringify({type:'auth',token:accountToken}));}if(m.type==='chat'){const el=document.createElement('div');el.textContent=m.name+': '+m.text;const log=$('eldChatLog');log.append(el);while(log.children.length>30)log.firstChild.remove();log.scrollTop=log.scrollHeight;}if(m.type==='pong')ping=Math.round(performance.now()-m.t);if(m.type==='state'){onlineCount=m.players.length;const ids=new Set();for(const p of m.players){if(p.id===ownId)continue;ids.add(p.id);if(!remote.has(p.id)){const model=pessoa(0);cena.add(model.raiz);remote.set(p.id,{model,x:p.x,z:p.z,f:0,p});}remote.get(p.id).p=p;}for(const [id,v] of remote)if(!ids.has(id)){v.model.raiz.removeFromParent();remote.delete(id);}}if(m.type==='full')onlineLabel.textContent='Sala cheia';}catch{}};socket.onclose=()=>{ownId=null;ping=null;clearRemote();onlineLabel.textContent='Offline • reconectando';setTimeout(connectOnline,5000);};socket.onerror=()=>socket.close();}
+function connectOnline(){if(!/^https?:$/.test(location.protocol)){onlineLabel.textContent='Abra pelo servidor online';return;}onlineLabel.textContent='Conectando…';socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);socket.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.type==='hello'){ownId=m.id;if(Number.isFinite(m.now))clockOffset=m.now-Date.now();if(accountToken)socket.send(JSON.stringify({type:'auth',token:accountToken}));}if(m.type==='chat'){const el=document.createElement('div');el.textContent=m.name+': '+m.text;const log=$('eldChatLog');log.append(el);while(log.children.length>30)log.firstChild.remove();log.scrollTop=log.scrollHeight;}if(m.type==='pong')ping=Math.round(performance.now()-m.t);if(m.type==='state'){onlineCount=m.players.length;const ids=new Set();for(const p of m.players){if(p.id===ownId)continue;ids.add(p.id);if(!remote.has(p.id)){const model=pessoa(0);cena.add(model.raiz);remote.set(p.id,{model,x:p.x,z:p.z,f:0,p});}remote.get(p.id).p=p;}for(const [id,v] of remote)if(!ids.has(id)){v.model.raiz.removeFromParent();remote.delete(id);}}if(m.type==='full')onlineLabel.textContent='Sala cheia';}catch{}};socket.onclose=()=>{ownId=null;ping=null;clearRemote();onlineLabel.textContent='Offline • reconectando';setTimeout(connectOnline,5000);};socket.onerror=()=>socket.close();}
 let accountToken='',accountName='';
 const accountPanel=document.createElement('div');accountPanel.style.cssText='position:fixed;right:8px;top:8px;z-index:1001;background:#17251eee;color:white;padding:8px;border-radius:8px;font:13px system-ui;max-width:220px';accountPanel.innerHTML='<button id="eldAccount">Conta / Chat</button><div id="eldAccountBody" hidden><input id="eldName" placeholder="Nome de usuário" maxlength="20"><input id="eldPass" type="password" placeholder="Senha (8+ caracteres)"><button id="eldLogin">Entrar</button> <button id="eldRegister">Criar conta</button><div id="eldMsg" role="status"></div><div id="eldChatLog" style="max-height:100px;overflow:auto;overflow-wrap:anywhere"></div><input id="eldChat" maxlength="180" placeholder="Mensagem"><button id="eldSend">Enviar</button><button id="eldSave">Salvar online</button></div>';document.body.append(accountPanel);accountPanel.addEventListener('keydown',e=>e.stopPropagation());accountPanel.addEventListener('keyup',e=>e.stopPropagation());$('eldAccount').onclick=()=>$('eldAccountBody').hidden=!$('eldAccountBody').hidden;
 async function accountAction(action){try{const r=await fetch('/api/account/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('eldName').value,password:$('eldPass').value})});const j=await r.json();if(!r.ok)throw Error(j.error);accountToken=j.token;accountName=j.user;$('eldPass').value='';if(socket?.readyState===1)socket.send(JSON.stringify({type:'auth',token:accountToken}));const saved=await fetch('/api/save',{headers:{Authorization:'Bearer '+accountToken}});if(!saved.ok)throw Error('Falha ao carregar progresso');const result=await saved.json();if(result.save&&confirm('Carregar progresso da conta?')){Object.assign(dados,result.save);salvar();}$('eldMsg').textContent='Conectado: '+accountName;}catch(e){$('eldMsg').textContent=e.message;}}
@@ -1632,7 +1803,7 @@ async function communityRequest(action){const out=$('eldCommunityInfo');try{if(!
 $('eldCommunity').onclick=()=>{const b=$('eldCommunityBody');b.hidden=!b.hidden;if(!b.hidden)communityRequest();};$('eldGuildCreate').onclick=()=>communityRequest('create');$('eldGuildJoin').onclick=()=>communityRequest('join');$('eldGuildLeave').onclick=()=>communityRequest('leave');
 connectOnline();setInterval(()=>{if(socket?.readyState===1){socket.send(JSON.stringify({type:'move',x:px,z:pz,a:angulo,h:altura,active:jogando}));onlineLabel.textContent='Online • '+onlineCount+'/20';}},100);
 setInterval(()=>{if(socket?.readyState===1)socket.send(JSON.stringify({type:"ping",t:performance.now()}));},2000);
-function onlineFrame(){for(const v of remote.values()){const p=v.p,dx=(p.x-v.x)*.18,dz=(p.z-v.z)*.18;v.x+=dx;v.z+=dz;const d=Math.hypot(dx,dz);v.f+=d*5.4;pose(v.model,v.x,v.z,p.a,v.f,Math.min(1,d*15));v.model.raiz.position.y=p.h;v.model.raiz.visible=jogando;}}
+function onlineFrame(){for(const v of remote.values()){const p=v.p,dx=(p.x-v.x)*.18,dz=(p.z-v.z)*.18;v.x+=dx;v.z+=dz;const d=Math.hypot(dx,dz);v.f+=d*5.4;pose(v.model,v.x,v.z,p.a,v.f,Math.min(1,d*15));v.model.raiz.position.y=p.h+floorAt(v.x,v.z);v.model.raiz.visible=jogando&&hypot(px-v.x,pz-v.z)<210;}}
 
 const customDefaults={sexo:'Homem',classe:'Guerreiro',origem:'Eldora',objetivo:'Glória',pele:'#f2af78',cabelo:'#733626',olhos:'#493025',boca:'Natural',penteado:'Curto',roupa:'Aventureiro'};
 const customFields={sexo:['Homem','Mulher'],classe:['Guerreiro','Mago','Arqueiro','Assassino','Paladino','Druida','Necromante','Berserker'],origem:['Eldora','Floresta ancestral','Montanhas geladas','Terras sombrias'],objetivo:['Glória','Riqueza','Conhecimento','Vingança','Liberdade'],boca:['Natural','Fina','Larga','Pequena','Volumosa'],penteado:['Curto','Longo','Raspado','Trançado'],roupa:['Aventureiro','Nobre','Camponês','Mercenário','Aprendiz de mago','Caçador']};
@@ -1654,7 +1825,7 @@ let energiaArcana=0, proximoPoder=0, efeitoArcano=null;
 const painelArcano=document.createElement('div');painelArcano.style.cssText='position:fixed;bottom:72px;right:12px;z-index:901;display:flex;gap:6px;align-items:center';
 const habilidade=document.createElement('button'),supremo=document.createElement('button');painelArcano.append(habilidade,supremo);document.body.append(painelArcano);
 function poderClasse(){return poderes[dados.visual?.classe]||poderes.Guerreiro;}
-function arcano(ultimate){if(!jogando||abriu||!menu.hidden||!ownId||socket?.readyState!==1)return;const now=performance.now(),p=poderClasse();if(ultimate?energiaArcana<100:now<proximoPoder||stamina<20)return;if(ultimate)energiaArcana=0;else{stamina-=20;proximoPoder=now+p[5]*1000;energiaArcana=Math.min(100,energiaArcana+25);}const alcance=ultimate?Math.max(8,p[3]):p[3];let hits=0;for(const a of inimigos){if(a.hp<=0||hypot(a.x-px,a.z-pz)>alcance)continue;a.hp-=Math.round((p[4]+dados.nivel*4)*(ultimate?2.5:1));hits++;if(a.hp<=0){a.volta=now+32000;a.g.visible=false;dados.vitorias++;dados.xp+=5;dados.moedas+=10;}}if(dados.visual?.classe==='Paladino'||dados.visual?.classe==='Druida')hp=Math.min(100,hp+(ultimate?35:15));if(efeitoArcano){vila.remove(efeitoArcano.mesh);efeitoArcano.mesh.geometry.dispose();efeitoArcano.mesh.material.dispose();}const mesh=new THREE.Mesh(new THREE.RingGeometry(.85,1,64),new THREE.MeshBasicMaterial({color:p[2],transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false}));mesh.rotation.x=-Math.PI/2;mesh.position.set(px,.12,pz);vila.add(mesh);efeitoArcano={mesh,at:now,alcance};nota(ultimate?130:330,.35,.08,'triangle');avisar((ultimate?'SUPREMO: ':'')+p[0]+' • '+hits+' alvos');hud();salvar();}
+function arcano(ultimate){if(!jogando||abriu||!menu.hidden||!ownId||socket?.readyState!==1)return;const now=performance.now(),p=poderClasse();if(ultimate?energiaArcana<100:now<proximoPoder||stamina<20)return;if(ultimate)energiaArcana=0;else{stamina-=20;proximoPoder=now+p[5]*1000;energiaArcana=Math.min(100,energiaArcana+25);}const alcance=ultimate?Math.max(8,p[3]):p[3];let hits=0;for(const a of inimigos){if(a.hp<=0||hypot(a.x-px,a.z-pz)>alcance)continue;a.hp-=Math.round((p[4]+dados.nivel*4)*(ultimate?2.5:1));hits++;if(a.hp<=0){a.volta=now+32000;a.g.visible=false;dados.vitorias++;dados.xp+=5;dados.moedas+=10;}}if(dados.visual?.classe==='Paladino'||dados.visual?.classe==='Druida')hp=Math.min(100,hp+(ultimate?35:15));if(efeitoArcano){vila.remove(efeitoArcano.mesh);efeitoArcano.mesh.geometry.dispose();efeitoArcano.mesh.material.dispose();}const mesh=new THREE.Mesh(new THREE.RingGeometry(.85,1,64),new THREE.MeshBasicMaterial({color:p[2],transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false}));mesh.rotation.x=-Math.PI/2;mesh.position.set(px,.12+floorAt(px,pz),pz);vila.add(mesh);efeitoArcano={mesh,at:now,alcance};nota(ultimate?130:330,.35,.08,'triangle');avisar((ultimate?'SUPREMO: ':'')+p[0]+' • '+hits+' alvos');hud();salvar();}
 habilidade.onclick=()=>arcano(false);supremo.onclick=()=>arcano(true);addEventListener('keydown',e=>{if(e.repeat||/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName||''))return;if(e.key.toLowerCase()==='k')arcano(false);if(e.key.toLowerCase()==='l')arcano(true);});
 function atualizarArcano(){const now=performance.now(),p=poderClasse();painelArcano.style.display=jogando&&!abriu&&menu.hidden?'flex':'none';habilidade.textContent=p[0]+' [K] '+Math.max(0,Math.ceil((proximoPoder-now)/1000))+'s';supremo.textContent='Supremo [L] '+energiaArcana+'%';habilidade.disabled=now<proximoPoder||stamina<20;supremo.disabled=energiaArcana<100;if(efeitoArcano){const t=(now-efeitoArcano.at)/650;if(t>=1){vila.remove(efeitoArcano.mesh);efeitoArcano.mesh.geometry.dispose();efeitoArcano.mesh.material.dispose();efeitoArcano=null;}else{efeitoArcano.mesh.scale.setScalar(.3+t*efeitoArcano.alcance);efeitoArcano.mesh.material.opacity=.85*(1-t);}}}
 
@@ -1667,7 +1838,7 @@ const landmark=grupo(vila,0,0,154);C(landmark,0xd6d4df,0,.12,0,2.8,.24,2.8);C(la
 for(let i=0;i<8;i++){let a=i*Math.PI/4;C(landmark,0xb9a47e,Math.cos(a)*2.4,.22,Math.sin(a)*2.4,.16,.44,.16);}
 obst.push([0,154,.9,.9]);
 const quest=document.createElement('div');quest.style.cssText='position:fixed;left:12px;top:85px;max-width:180px;padding:8px;background:#142638c9;border-left:2px solid #e6c37b;color:#fff;font:12px system-ui;pointer-events:none;z-index:900';document.body.append(quest);
-function eldDiscovery(){quest.hidden=!jogando||!menu.hidden;crystal.rotation.y=tempo*.6;crystal.position.y=1.8+Math.sin(tempo*2)*.12;if(!jogando)return;const d=Math.hypot(px,pz-154);quest.textContent=dados.miranteDescoberto?'✓ Mirante Arcano descoberto':'◆ Descubra o Mirante Arcano · '+Math.round(d)+' m';if(d<4&&!dados.miranteDescoberto){dados.miranteDescoberto=true;dados.xp+=20;dados.moedas+=15;salvar();avisar('Mirante Arcano descoberto! +20 XP · +15 moedas');}}
+function eldDiscovery(){quest.hidden=!jogando||!menu.hidden;crystal.rotation.y=tempo*.6;crystal.position.y=1.8+Math.sin(tempo*2)*.12;if(!jogando)return;const d=Math.hypot(px,pz-154);quest.textContent=seasons[season]+' · '+(inTunnel(px,pz)?'Gruta de Cristal':max(abs(px),abs(pz))>=168?'X '+Math.round(px)+'  Z '+Math.round(pz):dados.miranteDescoberto?'Gruta ao sul · '+Math.round(hypot(px,pz-224))+' m':'Mirante ao sul · '+Math.round(d)+' m');if(d<4&&!dados.miranteDescoberto){dados.miranteDescoberto=true;dados.xp+=20;dados.moedas+=15;salvar();avisar('Mirante Arcano descoberto! +20 XP · +15 moedas');}}
 const landscape=document.createElement('div');landscape.textContent='↻ Gire o celular para jogar na horizontal';landscape.style.cssText='display:none;position:fixed;bottom:0;left:0;right:0;text-align:center;padding:6px;background:#17243a;color:white;z-index:4000;pointer-events:none;font:12px system-ui';document.body.append(landscape);const landscapeCSS=document.createElement('style');landscapeCSS.textContent='@media (orientation:portrait) and (max-width:800px){body #eldLandscape{display:block!important}} #eldOptions,#eldOptions *{touch-action:pan-y} #eldOptions input,#eldOptions select,#eldOptions button{touch-action:manipulation}';landscape.id='eldLandscape';document.head.append(landscapeCSS);
 
 requestAnimationFrame(quadro);
