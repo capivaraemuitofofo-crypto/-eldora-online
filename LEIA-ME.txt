@@ -1,0 +1,44 @@
+ELDORA ONLINE — ARCANO / PERFORMANCE
+==================================
+Versão otimizada do projeto original; sem dependências adicionais do cliente.
+
+Iniciar em PC com Node.js instalado:
+  npm install
+  npm start
+
+Abra http://localhost:3000 (ou a porta informada pelo servidor).
+Para publicar, envie o conteúdo EXTRAÍDO do ZIP para o repositório e faça novo deploy.
+O backend original usa Express e WebSocket. Não publique tokens nem accounts.json.
+As opções de conta, chat e guildas continuam dependendo do servidor original.
+O sistema de renderização não modifica física, combate, dados, músicas ou animações.
+
+O QUE MUDOU
+- LOD do cenário por distância: reduz polígonos de vegetação, colunas e cones;
+  reduz densidade de flores à distância. Os gráficos Baixo/Médio/Alto alteram os limites.
+- Frustum culling: setores fora da câmera não são enviados ao desenho.
+- Occlusion culling conservador: um setor só é descartado por oclusão quando
+  seus oito cantos estão completamente atrás de UMA parede sólida registrada.
+  Não desativa colisões nem simulação; personagens continuam com o depth-test normal.
+- Instâncias visíveis agrupadas por material/geometria em buffers reaproveitados.
+- Reflexos da água usam a própria câmera para selecionar o cenário.
+- Sombras estáticas da cidade são calculadas com o cenário completo e reaproveitadas.
+- F3 mostra diagnóstico adicional no HUD: setores desenhados, setores ocultos e
+  triângulos da passagem principal. A função eldoraPerformance() no console também
+  informa setores fora da câmera, níveis de LOD e instâncias.
+- Para comparar sem as três otimizações, abra o mesmo endereço com ?perf=off.
+  Este modo de diagnóstico desenha todas as instâncias estáticas em detalhe alto;
+  não representa exatamente todos os detalhes internos da versão anterior.
+
+VALIDAÇÃO
+Sintaxe JavaScript verificada para o cliente e servidor.
+Teste geométrico automatizado com a Three.js e os objetos reais da cidade:
+na posição inicial, 93.368 triângulos estáticos no modo completo e 32.658 no modo
+otimizado; 535 setores fora da câmera e 10 ocultos. Testes em seis posições,
+três níveis de gráficos e cenas da casa/floresta passaram. Oclusão foi testada
+também com casos de borda, objeto na frente e câmera dentro da parede.
+NÃO é medição de FPS: não foi possível executar WebGL de ponta a ponta nem testar
+a rede real neste ambiente. Recomenda-se testar em PC e celular após publicar.
+
+Músicas originais da versão anterior fornecidas pelo usuário:
+Teller of the Tales, Lord of the Land, The Britons — Kevin MacLeod.
+Créditos e licença CC BY 4.0 permanecem no jogo.
