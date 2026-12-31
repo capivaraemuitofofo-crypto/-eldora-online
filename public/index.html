@@ -23,6 +23,28 @@ button:active,.ativo{background:#875128e6;outline:1px solid #ffda88}
 #bolsa{position:fixed;inset:0;background:#08101bd6;display:grid;place-items:center;overflow:auto;touch-action:pan-y}
 main{background:linear-gradient(135deg,#293347,#171820);width:min(92%,400px);border:1px solid #c6a663;border-radius:16px;padding:20px;touch-action:pan-y}
 h2{font:26px Georgia;margin:0 0 14px}main button{margin:4px 0;width:100%}p{line-height:1.5;color:#ddd7cc;font-size:14px}
+#eldCreator{background:radial-gradient(ellipse at 25% 68%,#8296da66,transparent 34%),radial-gradient(ellipse at 4% 0%,#464c87,transparent 66%),linear-gradient(132deg,#0f1631,#182941 65%,#0a1328)!important;gap:3vw!important;padding:clamp(10px,3vh,36px) 5vw!important;grid-template-columns:1fr minmax(255px,46%)!important;grid-template-rows:minmax(0,1fr);color:#fff7e6}
+#eldCreator>div:first-child{position:relative;text-align:center;isolation:isolate}
+#eldCreator>div:first-child:before,#eldCreator>div:first-child:after{content:"";position:absolute;pointer-events:none;z-index:-1;left:50%;top:56%;width:min(34vw,60vh);aspect-ratio:1;transform:translate(-50%,-50%) rotate(-24deg);border:1px solid #f2d69b77;border-radius:50%;box-shadow:0 0 0 7px #ffe6b010,0 0 0 9px #c5e6ff19,inset 0 0 44px #82b1ff38;background:radial-gradient(circle at 50% 50%,#92d7ff55,transparent 72%)}
+#eldCreator>div:first-child:after{width:min(42vw,78vh);aspect-ratio:2.6;box-shadow:none;background:none;transform:translate(-50%,-50%) rotate(-36deg);border-color:#d1e4ff66}
+#eldCreator h1{letter-spacing:.12em;font:clamp(20px,6vh,58px) Georgia!important;margin:4px 0!important;text-shadow:0 2px 14px #121634}
+#eldCreator h1 span{font:500 .36em system-ui;letter-spacing:.59em;display:block;color:#f4d399}
+#eldCreator small{font-size:clamp(10px,2vh,13px);color:#ccd9ee}
+#eldPreview{height:min(60vh,540px)!important;min-height:0;cursor:grab}
+#eldOptions{border:1px solid #a7bcdb55!important;border-top:2px solid #ebca8c!important;border-radius:3px 22px!important;background:linear-gradient(135deg,#1b2b49ef,#10172cf5)!important;padding:clamp(12px,2.8vh,28px)!important;scrollbar-width:thin;scrollbar-color:#c3b48a transparent;box-shadow:0 10px 44px #08102566;min-height:0}
+#eldOptions *{touch-action:pan-y!important}
+#eldOptions h2{color:#fae5b9;font-size:clamp(20px,3.7vh,33px);border-bottom:1px solid #e6cd952b;padding-bottom:10px}
+#eldFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#eldFields label{margin:0!important;font-size:12px!important;color:#d3e2f4!important}
+#eldFields select,#eldFields input{height:38px;padding:6px!important;margin-top:5px;background:#273859!important;border:1px solid #738baa75!important;border-radius:3px!important;font:14px system-ui}
+#eldOptions button{border-radius:3px 12px;padding:10px}
+#eldEnter{background:linear-gradient(105deg,#f8e4b8,#eabe75)!important;letter-spacing:.05em;font-size:15px;position:sticky;bottom:0;z-index:2}
+#eldOptions button:hover{filter:brightness(1.13)}
+#eldCompass{background:linear-gradient(90deg,transparent,#0d1a34cc 20%,#0d1a34cc 80%,transparent);height:34px!important;border-bottom:1px solid #ffdf9570;line-height:16px;text-shadow:0 1px 3px #10172b}
+#eldCompass span:nth-child(4){font-weight:800;color:#ffe2a0!important}
+#vida{top:35px;background:#111f3dcc;border-left:2px solid #f3cb87;border-radius:2px 10px}
+#mochila{top:64px;right:8px}
+@media(max-width:560px){#eldCreator{padding:8px!important;grid-template-columns:1fr minmax(195px,54%)!important}#eldFields{grid-template-columns:1fr}}
 </style><body><canvas id="tela"></canvas><div id="luz"></div><div id="fala"></div>
 <div id="controle" hidden><div id="vida"></div><button id="mochila">Mochila · I</button><div id="aviso"></div><div id="itens"><button id="espada" aria-label="Espada Enferrujada">⚔</button><button id="pica" aria-label="Picareta Enferrujada">⛏</button></div><button id="agir">Atacar</button><button id="pulo">Pular</button><div id="pad" hidden><i></i></div></div>
 <div id="bolsa" hidden><main><h2>Mochila</h2><div id="conteudo"></div><button id="fechar">Voltar</button></main></div>
@@ -1311,6 +1333,7 @@ const inimigos = [
 let px = 0,
   pz = 8.5,
   hp = 100,
+  pitch = .39,
   yaw = pix ? 0.56 : 0,
   angulo = PI,
   passos = 0,
@@ -1384,6 +1407,7 @@ function praca() {
   cenario(4);
   px = 0;
   pz = 8.5;
+  pitch = .39;
   yaw = pix ? 0.56 : 0;
   angulo = PI;
   ataque = altura = vy = ad = 0;
@@ -1446,7 +1470,7 @@ function bolsa() {
     dados.moedas +
     "</p><p>Minere os veios na praça. Cace monstros nas estradas. Dano da espada " +
     (20 + dados.nivel * 5) +
-    '.</p><button id="reforcar">Reforçar espada · 3 ferros + 5 ◆</button><p>WASD ou setas para andar. Arraste para girar. No celular, deslize à esquerda para mover e à direita para olhar.</p>';
+    '.</p><button id="reforcar">Reforçar espada · 3 ferros + 5 ◆</button><p>WASD ou setas para andar. Arraste para os lados, para cima ou para baixo para olhar. No celular, mova-se com a esquerda e olhe com a direita.</p>';
   for (let b of $("conteudo").querySelectorAll("[data-n]"))
     b.onclick = () => {
       trocar(+b.dataset.n);
@@ -1519,20 +1543,28 @@ function resolverGolpe(){
 function pular() {
   if (!abriu && jogando && !altura && !vy) {vy = 7.4;nota(230,.13,.025);}
 }
-function jogarCamera() {
-  vista(px, pz, yaw, altura);
-  const baseY=floorAt(px,pz);
-  cam.position.y+=baseY;
-  if(max(abs(px),abs(pz))>150){
-   const aim=new T.Vector3(px,baseY+1+altura*.3,pz),goal=cam.position.clone();
-   for(let k=1;k<=18;k++){
-    const q=aim.clone().lerp(goal,k/18),[u,v]=caveAt(q.x,q.z);
-    if(q.y<floorAt(q.x,q.z)+.32||(abs(v)<16&&(abs(u)<10&&abs(u)>3.4||abs(u)<4&&q.y>4.3))){
-     cam.position.copy(aim).lerp(goal,max(.12,(k-1)/18));break;
-    }
-   }
-   cam.lookAt(aim);
+const cameraPivot=new T.Vector3(),cameraRay=new T.Vector3(),probeCam=new T.Vector3();
+function jogarCamera(){
+ const y=floorAt(px,pz);
+ cameraPivot.set(px,y+1.55+altura*.42,pz);
+ cameraRay.set(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch));
+ const radius=cam.aspect<.9?10.6:9.08;
+ let safe=radius;
+ for(let r=.24;r<=radius+.16;r+=.16){
+  probeCam.copy(cameraPivot).addScaledVector(cameraRay,min(radius,r));
+  const {x,y:h,z}=probeCam;
+  let block=h<floorAt(x,z)+.29;
+  if(max(abs(x),abs(z))>150){
+   const [u,v]=caveAt(x,z);
+   block ||= abs(v)<16&&abs(u)<10&&(abs(u)>3.4||h>4.3);
+  }else{
+   block ||= (hypot(x,z)<3.6&&h<4.3)||obst.some(([a,b,w,l])=>
+    abs(x-a)<w+.32&&abs(z-b)<l+.32&&h<(w<1?1.95:7.6));
   }
+  if(block){safe=max(.15,r-.2);break;}
+ }
+ cam.position.copy(cameraPivot).addScaledVector(cameraRay,safe);
+ cam.lookAt(cameraPivot);
 }
 function vista(px, pz, yaw, altura) {
   let d = pix ? 14 : 8.4,
@@ -1743,7 +1775,7 @@ tela.onpointerdown = (e) => {
     el.style.top = e.clientY - 51 + "px";
     el.firstElementChild.style.transform = "";
   } else if (!olhar)
-    olhar = { id: e.pointerId, x: e.clientX, inicio: e.clientX };
+    olhar = {id:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,drag:false};
 };
 tela.onpointermove = (e) => {
   if (joystick?.id === e.pointerId) {
@@ -1756,14 +1788,22 @@ tela.onpointermove = (e) => {
       "translate(" + jx * 37 + "px," + jy * 37 + "px)";
   }
   if (olhar?.id === e.pointerId) {
+    if(!olhar.drag&&hypot(e.clientX-olhar.x0,e.clientY-olhar.y0)<6)return;
+    olhar.drag=true;
     yaw -= (e.clientX - olhar.x) * 0.009;
+    pitch=clamp(pitch+(e.clientY-olhar.y)*clamp(2.55/innerHeight,.003,.008),-.78,1.34);
+    olhar.y=e.clientY;
     olhar.x = e.clientX;
   }
 };
 tela.onpointerup = (e) => {
-  if (olhar?.id === e.pointerId && abs(e.clientX - olhar.inicio) < 6) usar();
+  if(olhar?.id===e.pointerId){
+    const tap=!olhar.drag&&hypot(e.clientX-olhar.x0,e.clientY-olhar.y0)<6;
+    olhar=null;
+    if(tap)usar();
+  }
 };
-tela.onlostpointercapture = (e) => {
+tela.onpointercancel = tela.onlostpointercapture = (e) => {
   if (joystick?.id === e.pointerId) {
     jx = jy = 0;
     joystick = null;
@@ -1772,7 +1812,7 @@ tela.onlostpointercapture = (e) => {
   if (olhar?.id === e.pointerId) olhar = null;
 };
 // Intervalos semiabertos [0,15), [15,30), [30,45), [45,60). Sem depender do FPS.
-const hudTop=document.createElement('div');hudTop.style.cssText='position:fixed;top:5px;left:50%;transform:translateX(-50%);width:min(48vw,420px);height:43px;background:#101a22d9;color:#fff;border-radius:8px;z-index:998;pointer-events:none;text-align:center;font:12px system-ui';hudTop.innerHTML='<div id="eldCompass" style="display:flex;justify-content:space-around;align-items:center;height:26px"></div><div style="color:#f8d584">▼</div>';document.body.append(hudTop);
+const hudTop=document.createElement('div');hudTop.style.cssText='position:fixed;top:5px;left:50%;transform:translateX(-50%);width:min(48vw,420px);height:43px;background:transparent;color:#fff;border-radius:8px;z-index:998;pointer-events:none;text-align:center;font:12px system-ui';hudTop.innerHTML='<div id="eldCompass" style="display:flex;justify-content:space-around;align-items:center;height:26px"></div><div style="color:#f8d584;line-height:5px">◆</div>';document.body.append(hudTop);
 const stats=document.createElement('div');stats.style.cssText='position:fixed;top:4px;left:5px;background:#101a22d9;color:#b7ff9e;padding:5px;border-radius:5px;z-index:998;font:11px monospace;pointer-events:none';document.body.append(stats);let fpsN=0,fpsT=performance.now(),fps=0,ping=null,lastHeading=null,perfDetail=false; addEventListener('keydown',e=>{if(e.key==='F3'&&!e.repeat){e.preventDefault();perfDetail=!perfDetail;}});const direction=new T.Vector3();
 function updateHUD(now){fpsN++;if(now-fpsT>=500){fps=Math.round(fpsN*1000/(now-fpsT));fpsT=now;fpsN=0;}cam.getWorldDirection(direction);const deg=(Math.atan2(direction.x,-direction.z)*180/Math.PI+360)%360;const center=Math.round(deg/15)*15;const names=['N','NE','L','SE','S','SO','O','NO'];if(lastHeading!==center){lastHeading=center;$('eldCompass').innerHTML=Array.from({length:7},(_,i)=>{let n=(center+(i-3)*15+360)%360;return '<span style="color:'+(i===3?'#f8d584':'white')+'">'+(n%45===0?names[n/45]:n)+'<br>│</span>'}).join('');}const status=fps+' FPS | '+(ping===null?'--':ping+' ms')+(perfDetail?' | '+perfInfo.rendered+'/'+perfInfo.chunks+' setores | '+perfInfo.occluded+' ocultos | '+perfInfo.triangles+' tri.':'');if(stats.textContent!==status)stats.textContent=status;}
 function quadro() {
@@ -1809,11 +1849,12 @@ const customDefaults={sexo:'Homem',classe:'Guerreiro',origem:'Eldora',objetivo:'
 const customFields={sexo:['Homem','Mulher'],classe:['Guerreiro','Mago','Arqueiro','Assassino','Paladino','Druida','Necromante','Berserker'],origem:['Eldora','Floresta ancestral','Montanhas geladas','Terras sombrias'],objetivo:['Glória','Riqueza','Conhecimento','Vingança','Liberdade'],boca:['Natural','Fina','Larga','Pequena','Volumosa'],penteado:['Curto','Longo','Raspado','Trançado'],roupa:['Aventureiro','Nobre','Camponês','Mercenário','Aprendiz de mago','Caçador']};
 const roupaCores=[0x319e97,0x7758aa,0x8d7353,0x5b647a,0x3758a3,0x587e46];
 function aplicarVisual(a,v){const cor=(x)=>new T.Color(x);for(const {m,c,scale} of a.parts){m.scale.copy(scale);let dest=null;if(c===0xf2af78)dest=v.pele;else if(c===0x733626||c===0x904827)dest=v.cabelo;else if(c===0x319e97)dest=roupaCores[customFields.roupa.indexOf(v.roupa)]??roupaCores[0];else if(c===0x291c2b)dest=v.olhos;if(dest!==null){m.material=m.material.clone();m.material.color.copy(cor(dest));}if(c===0x733626||c===0x904827){m.scale.y*=v.penteado==='Raspado'?.35:v.penteado==='Longo'?1.7:v.penteado==='Trançado'?1.25:1;}if(c===0x9d5343||m===a.boca){m.scale.x*=v.boca==='Larga'?1.5:v.boca==='Pequena'?.65:1;m.scale.y*=v.boca==='Fina'?.5:v.boca==='Volumosa'?1.7:1;}}a.corpo.scale.x=v.sexo==='Mulher'?.87:1;}
-const menu=document.createElement('section');menu.id='eldCreator';menu.style.cssText='position:fixed;inset:0;z-index:3000;background:radial-gradient(ellipse at 25% 45%,#314e79,#101827 75%);display:grid;grid-template-columns: minmax(120px,1fr) minmax(240px,1fr);gap:16px;padding:clamp(10px,3vw,36px);overflow:auto;touch-action:pan-y';menu.innerHTML=`<div style="display:flex;flex-direction:column;justify-content:center;min-width:0"><small style="letter-spacing:4px;color:#dfc58a">CRÔNICAS ARCANAS</small><h1 style="font:clamp(25px,5vw,60px) Georgia;margin:10px 0">ELDORA<br>ONLINE</h1><canvas id="eldPreview" style="width:100%;height: min(46vh,350px);touch-action:none"></canvas><small>Arraste para girar o personagem</small></div><div id="eldOptions" style="background:#101b30dd;border:1px solid #bda675;border-radius:18px;padding:16px;overflow:auto;touch-action:pan-y"><h2>Crie sua lenda</h2><div id="eldFields"></div><button id="eldEnter" style="width:100%;background:#b59a62;color:#101827;margin-top:14px">Entrar no mundo</button><button id="eldMenuCredits" style="width:100%;margin-top:8px">Créditos</button></div>`;document.body.append(menu);
+const menu=document.createElement('section');menu.id='eldCreator';menu.style.cssText='position:fixed;inset:0;z-index:3000;background:radial-gradient(ellipse at 25% 45%,#314e79,#101827 75%);display:grid;grid-template-columns: minmax(120px,1fr) minmax(240px,1fr);gap:16px;padding:clamp(10px,3vw,36px);overflow:auto;touch-action:pan-y';menu.innerHTML=`<div style="display:flex;flex-direction:column;justify-content:center;min-width:0"><small style="letter-spacing:4px;color:#dfc58a">CRÔNICAS ARCANAS</small><h1 style="font:clamp(25px,5vw,60px) Georgia;margin:10px 0">ELDORA<span>ONLINE</span></h1><canvas id="eldPreview" style="width:100%;height: min(46vh,350px);touch-action:none"></canvas><small>Arraste para girar o personagem</small></div><div id="eldOptions" style="background:#101b30dd;border:1px solid #bda675;border-radius:18px;padding:16px;overflow:auto;touch-action:pan-y"><h2>Crie sua lenda</h2><div id="eldFields"></div><button id="eldEnter" style="width:100%;background:#b59a62;color:#101827;margin-top:14px">Entrar no mundo</button><button id="eldMenuCredits" style="width:100%;margin-top:8px">Créditos</button></div>`;document.body.append(menu);
+const starField=document.createElement('canvas');starField.width=1050;starField.height=720;starField.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1';menu.append(starField);const starPen=starField.getContext('2d');for(let i=1;i<=245;i++){const x=1050*((i*.6180339)%1),y=720*((i*.4142135)%1),r=i%17===0?3:1;starPen.fillStyle=i%3?'#d6edff95':'#fbe2aa';starPen.fillRect(x-r,y,r*2,.9);starPen.fillRect(x,y-r,.9,2*r);}
 const labels={sexo:'Personagem',classe:'1. Qual sua classe?',origem:'2. De onde você veio?',objetivo:'3. O que você busca?',boca:'Formato da boca',penteado:'Cabelo',roupa:'Roupa',pele:'Tom de pele',cabelo:'Cor do cabelo',olhos:'Cor dos olhos'};
 const fields=$('eldFields');let draft={...customDefaults,...dados.visual};
 for(const k of ['sexo','classe','origem','objetivo','pele','olhos','boca','penteado','cabelo','roupa']){const l=document.createElement('label');l.style.cssText='display:block;margin:8px 0;color:#e9dfca;font-size:13px;touch-action:pan-y';l.textContent=labels[k];const e=document.createElement(customFields[k]?'select':'input');e.style.cssText='display:block;width:100%;padding:8px;background:#24354d;color:white;border:1px solid #73859b;border-radius:7px;touch-action:auto';if(customFields[k])for(const val of customFields[k])e.add(new Option(val,val));else e.type='color';e.value=draft[k];e.oninput=()=>{draft[k]=e.value;aplicarVisual(previewModel,draft);};l.append(e);fields.append(l);}
-const previewScene=new T.Scene();previewScene.background=new T.Color(0x20334e);const previewCam=new T.PerspectiveCamera(35,1,.1,30);previewCam.position.set(0,1.4,5.2);previewCam.lookAt(0,1.15,0);previewScene.add(new T.HemisphereLight(0xe1edff,0x675147,2));const pl=new T.DirectionalLight(0xffe4bd,2);pl.position.set(3,5,4);previewScene.add(pl);const previewModel=pessoa(0);previewScene.add(previewModel.raiz);aplicarVisual(previewModel,draft);let previewRenderer;try{previewRenderer=new T.WebGLRenderer({canvas:$('eldPreview'),antialias:true});previewRenderer.setPixelRatio(Math.min(devicePixelRatio,1.5));}catch(e){$('eldPreview').hidden=true;}let drag=null;$('eldPreview').onpointerdown=e=>{drag=e.clientX;e.target.setPointerCapture(e.pointerId);};$('eldPreview').onpointermove=e=>{if(drag!==null){previewModel.raiz.rotation.y+=(e.clientX-drag)*.015;drag=e.clientX;}};$('eldPreview').onlostpointercapture=()=>drag=null;
+const previewScene=new T.Scene();previewScene.background=null;const previewCam=new T.PerspectiveCamera(35,1,.1,30);previewCam.position.set(0,1.4,5.2);previewCam.lookAt(0,1.15,0);previewScene.add(new T.HemisphereLight(0xe1edff,0x675147,2));const pl=new T.DirectionalLight(0xffe4bd,2);pl.position.set(3,5,4);previewScene.add(pl);const rimPreview=new T.DirectionalLight(0x9cdaff,2.7);rimPreview.position.set(-3,3,-4);previewScene.add(rimPreview);const previewModel=pessoa(0);previewScene.add(previewModel.raiz);aplicarVisual(previewModel,draft);let previewRenderer;try{previewRenderer=new T.WebGLRenderer({canvas:$('eldPreview'),alpha:true,antialias:true});previewRenderer.setPixelRatio(Math.min(devicePixelRatio,1.5));}catch(e){$('eldPreview').hidden=true;}let drag=null;$('eldPreview').onpointerdown=e=>{drag=e.clientX;e.target.setPointerCapture(e.pointerId);};$('eldPreview').onpointermove=e=>{if(drag!==null){previewModel.raiz.rotation.y+=(e.clientX-drag)*.015;drag=e.clientX;}};$('eldPreview').onlostpointercapture=()=>drag=null;
 function previewFrame(){if(!menu.hidden&&previewRenderer){const c=$('eldPreview'),w=c.clientWidth,h=c.clientHeight;if(w&&h){if(c.width!==Math.floor(w*previewRenderer.getPixelRatio())||c.height!==Math.floor(h*previewRenderer.getPixelRatio())){previewRenderer.setSize(w,h,false);previewCam.aspect=w/h;previewCam.updateProjectionMatrix();}if(drag===null)previewModel.raiz.rotation.y+=.004;previewRenderer.render(previewScene,previewCam);}}requestAnimationFrame(previewFrame);}previewFrame();
 function abrirCriador(){zerarMovimento();menu.hidden=false;}
 $('eldEnter').onclick=()=>{dados.visual={...draft};aplicarVisual(heroi,draft);salvar();menu.hidden=true;startGate=false;if(!jogando)praca();acordar();};$('eldMenuCredits').onclick=()=>credits.click();replayVoice.hidden=true;sb.textContent='Ativar música';sb.onclick=()=>{if(audioOn){audioOn=false;clearInterval(audioTimer);music.forEach(a=>a.pause());sb.textContent='Ativar música';}else{somStart();sb.textContent='Silenciar';}};const customButton=document.createElement('button');customButton.textContent='Personagem · R';customButton.style.cssText='position:fixed;left:8px;bottom:48px;z-index:1000';customButton.onclick=abrirCriador;document.body.append(customButton);menu.addEventListener('keydown',e=>e.stopPropagation());menu.addEventListener('keyup',e=>e.stopPropagation());
