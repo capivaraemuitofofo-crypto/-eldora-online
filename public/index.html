@@ -45,7 +45,15 @@ h2{font:26px Georgia;margin:0 0 14px}main button{margin:4px 0;width:100%}p{line-
 #vida{top:35px;background:#111f3dcc;border-left:2px solid #f3cb87;border-radius:2px 10px}
 #mochila{top:64px;right:8px}
 @media(max-width:560px){#eldCreator{padding:8px!important;grid-template-columns:1fr minmax(195px,54%)!important}#eldFields{grid-template-columns:1fr}}
-#eldOptions{display:flex;flex-direction:column}#eldEnter{position:static;flex-shrink:0}#eldFields{padding-bottom:5px}@media(max-width:900px){#eldSkills{flex-direction:column;bottom:8px!important;right:104px!important;gap:2px!important}#eldSkills button{font-size:11px;padding:4px 6px;min-height:30px}#eldExtra{transform:scale(.82);transform-origin:right bottom;bottom:143px!important}}@media(max-height:400px){#eldExtra{bottom:123px!important;transform:scale(.76);transform-origin:right bottom}#pulo{bottom:77px;width:48px;height:48px}#agir{bottom:10px;width:62px;height:62px}}</style><body><canvas id="tela"></canvas><div id="luz"></div><div id="fala"></div>
+#eldOptions{display:flex;flex-direction:column}#eldEnter{position:static;flex-shrink:0}#eldFields{padding-bottom:5px}@media(max-width:900px){#eldSkills{flex-direction:column;bottom:8px!important;right:104px!important;gap:2px!important}#eldSkills button{font-size:11px;padding:4px 6px;min-height:30px}#eldExtra{transform:scale(.82);transform-origin:right bottom;bottom:143px!important}}@media(max-height:400px){#eldExtra{bottom:123px!important;transform:scale(.76);transform-origin:right bottom}#pulo{bottom:77px;width:48px;height:48px}#agir{bottom:10px;width:62px;height:62px}}#sino{line-height:1.48!important;background:linear-gradient(100deg,#11192df5,#182744bb)!important;color:#e5efff!important;border-radius:0 12px 12px 0}#sino small{font:bold 10px system-ui;color:#ffd884;letter-spacing:1px}#sino b{color:white;font-size:13px}
+#enemyLife{position:absolute;top:46px;left:50%;transform:translateX(-50%);width:min(245px,33vw);text-align:center;background:linear-gradient(90deg,transparent,#181225df 18% 82%,transparent);padding:4px 0;color:#fff3db;text-shadow:0 1px 3px #000}
+#enemyLife div{height:6px;background:#210c22;margin:4px 10%;border:1px solid #ffe1a8;border-radius:6px;overflow:hidden}
+#enemyLife i{display:block;height:100%;background:linear-gradient(90deg,#bb264a,#ff9c60);transition:width .12s}
+#enemyLife small{font:bold 12px system-ui;color:#ffda89}
+#routeTip,.hitValue{position:absolute;transform:translate(-50%,-50%);font:bold 24px Georgia;color:#fff4b1;text-shadow:0 1px 4px #301427,0 0 10px #ff9100}
+#routeTip{font-size:18px;color:#ffd573;-webkit-text-stroke:1px #71390d}
+#netEld{left:5px!important;transform:none!important;top:4px!important;margin-left:138px;font:10px system-ui!important;padding:5px!important}
+@media(max-width:860px){#netEld{margin-left:0;top:27px!important}#vida{top:49px!important}#sino{top:94px!important;font-size:11px!important}}</style><body><canvas id="tela"></canvas><div id="luz"></div><div id="fala"></div>
 <div id="controle" hidden><div id="vida"></div><button id="mochila">Mochila · I</button><div id="aviso"></div><div id="itens"><button id="espada" aria-label="Espada Enferrujada">⚔</button><button id="pica" aria-label="Picareta Enferrujada">⛏</button></div><button id="agir">Atacar</button><button id="pulo">Pular</button><div id="pad" hidden><i></i></div></div>
 <div id="bolsa" hidden><main><h2>Mochila</h2><div id="conteudo"></div><button id="fechar">Voltar</button></main></div>
 <script>
@@ -1505,7 +1513,7 @@ function avisar(txt) {
   msgAte = performance.now() + 2100;
 }
 function trocar(n) {
-  if (!jogando) return;
+  if (!jogando||golpePendente) return;
   dados.arma = n;
   espada.visible = picareta.visible = false;
   segurar(n === 1 ? espada : picareta, heroi, 0, -1.35);
@@ -1531,7 +1539,7 @@ function praca() {
   pitch = .26;
   yaw = pix ? 0.56 : 0;
   angulo = PI;
-  ataque = altura = vy = ad = 0;
+  golpePendente=false;cancelCast();ataque = altura = vy = ad = 0;
   hp = 100;
   $("controle").hidden = $("bolsa").hidden = true;
   $("fala").innerHTML = "";
@@ -1541,7 +1549,7 @@ function praca() {
   for (let e of inimigos) {
     e.x = e.baseX;
     e.z = e.baseZ;
-    e.hp = 60;
+    e.hp = e.boss?220:60;
     e.volta = 0;
   }
   ultimo = performance.now();
@@ -1625,7 +1633,7 @@ function atingir(x, z) {
   impactoT = 0.44;
 }
 function usar() {
-  if (ataque > 0 || abriu || !jogando || !ownId || beber>0 || stamina<8) return;
+  if (ataque > 0 || !menu.hidden || abriu || !jogando || !ownId || beber>0 || stamina<8) return;
   stamina-=8; combo=performance.now()-ultimoGolpe<1100?(combo+1)%3:0;ultimoGolpe=performance.now();
   golpeMax=dados.arma===2?Math.max(.32,.72-(dados.enc.eficiencia||0)*.065):.48;ataque=golpeMax;golpePendente=true;hud();
 }
@@ -1633,7 +1641,7 @@ function resolverGolpe(){
   nota(dados.arma===2?420:180,.16,.06,"triangle");
   let lista = dados.arma === 2 ? veios : inimigos;
   let a = lista
-    .filter((o) => o.g.visible && hypot(o.x - px, o.z - pz) < 2.9)
+    .filter((o) => o.g.visible && (!o.boss||stage()===2) && hypot(o.x - px, o.z - pz) < 2.9)
     .sort((a, b) => hypot(px - a.x, pz - a.z) - hypot(px - b.x, pz - b.z))[0];
   if (!a) {
     if (dados.arma === 2) avisar("Aproxime-se de um veio de minério");
@@ -1646,23 +1654,18 @@ function resolverGolpe(){
     dados.coletas[a.id] = Date.now() + 25000;
     a.g.visible = false;
     const quantidade=2+(dados.enc.fortuna||0)+(buff("sorte")?1:0);dados[a.raro ? "ouro" : "ferro"] += quantidade;dados.xp+=2;
-    avisar("+"+quantidade+(a.raro?" ouro":" ferro"));
+    if(stage()===0)progressTo(1,"Minério coletado! Equipe a espada.");else avisar("+"+quantidade+(a.raro?" ouro":" ferro"));
   } else {
-    a.hp -= Math.round((20+dados.nivel*5+(dados.enc.afiacao||0)*4)*(buff("forca")?1.5:1)*(combo===2?1.3:1));hp=min(100,hp+(dados.enc.roubo||0)*2);
+    const damage = Math.round((20+dados.nivel*5+(dados.enc.afiacao||0)*4)*(buff("forca")?1.5:1)*(combo===2?1.3:1));a.hp-=damage;damageText(a,damage);hp=min(100,hp+(dados.enc.roubo||0)*2);
     if (a.hp <= 0) {
-      a.volta = performance.now() + 32000;
-      a.g.visible = false;
-      dados.vitorias++;dados.xp+=5;
-      dados.moedas += 10;
-      hp = min(100, hp + 12);
-      avisar("+10 moedas");
+      victory(a);hp=min(100,hp+12);
     }
   }
   hud();
   salvar();
 }
 function pular() {
-  if (!abriu && jogando && !altura && !vy) {vy = 7.4;nota(230,.13,.025);}
+  if (ownId && !abriu && jogando && !altura && !vy) {vy = 7.4;nota(230,.13,.025);}
 }
 const cameraPivot=new T.Vector3(),cameraRay=new T.Vector3(),probeCam=new T.Vector3();
 let zoomVista=1;
@@ -1730,7 +1733,10 @@ function jogo(dt, agora) {
     px=lastShore.x;pz=lastShore.z;avisar('Degelo · você voltou à margem');
   }
   if((max(abs(px),abs(pz))>=168&&elevation(px,pz)>-.6)||onIsland(px,pz))lastShore={x:px,z:pz};
-  if (abriu || socket?.readyState!==1 || !ownId) {jogarCamera();renderEldora();return;}
+  if (abriu || socket?.readyState!==1 || !ownId) {
+    pose(heroi,px,pz,angulo,passos,0);heroi.raiz.position.y=floorAt(px,pz);
+    painelArcano.style.display="none";jogarCamera();renderEldora();return;
+  }
   let x =
       jx +
       Number(!!(teclas.d || teclas.arrowright)) -
@@ -1771,7 +1777,9 @@ function jogo(dt, agora) {
   if(ataque>0){const wind=Math.sin(Math.PI*f);const swing=Math.sin(2*Math.PI*f);heroi.bracos[0].rotation.x=-.3-2.2*wind;heroi.bracos[0].cot.rotation.x=-.35-.7*wind;heroi.bracos[0].rotation.z=dados.arma===2?-.18:-.5+swing*.8;heroi.corpo.rotation.y+=dados.arma===2?.18*swing:.85*swing*(combo===1?-1:1);heroi.corpo.rotation.x+=dados.arma===2?.22*swing:0;}
   if(beber>0){heroi.bracos[0].rotation.x=-1.8;heroi.bracos[0].cot.rotation.x=-1.2;heroi.cabeca.rotation.x=-.18;}
   for (let a of veios) a.g.visible = !(dados.coletas[a.id] > Date.now());
+  guardian(dt,agora);
   for (let a of inimigos) {
+    if(a.boss)continue;
     if (a.hp <= 0) {
       if (agora < a.volta) continue;
       a.hp = 60;
@@ -1948,20 +1956,20 @@ function quadro() {
     if (ms >= DURACAO) praca();
     else historia(ms / 1000);
   } else jogo(min(0.055, (agora - ultimo) / 1000), agora);
-  eldDiscovery();
+  eldDiscovery();trail(agora);
   updateHUD(agora);
   ultimo = agora;
   requestAnimationFrame(quadro);
 }
 
-const onlineLabel=document.createElement('div');onlineLabel.style.cssText='position:fixed;top:52px;left:50%;transform:translateX(-50%);background:#18251de0;color:white;padding:6px 12px;border-radius:8px;z-index:999;pointer-events:none;font:13px sans-serif';document.body.append(onlineLabel);
+const onlineLabel=document.createElement('div');onlineLabel.id='netEld';onlineLabel.style.cssText='position:fixed;top:52px;left:50%;transform:translateX(-50%);background:#18251de0;color:white;padding:6px 12px;border-radius:8px;z-index:999;pointer-events:none;font:13px sans-serif';document.body.append(onlineLabel);
 let socket, ownId, remote=new Map(), onlineCount=0;
 function dropActor(v){v.model.raiz.removeFromParent();for(const p of v.model.parts)p.geo.dispose();}
 function clearRemote(){for(const v of remote.values())dropActor(v);remote.clear();}
 function connectOnline(){if(!/^https?:$/.test(location.protocol)){onlineLabel.textContent='Abra pelo servidor online';return;}onlineLabel.textContent='Conectando…';socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);socket.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.type==='hello'){ownId=m.id;if(Number.isFinite(m.now))clockOffset=m.now-Date.now();if(accountToken)socket.send(JSON.stringify({type:'auth',token:accountToken}));}if(m.type==='chat'){const el=document.createElement('div');el.textContent=m.name+': '+m.text;const log=$('eldChatLog');log.append(el);while(log.children.length>30)log.firstChild.remove();log.scrollTop=log.scrollHeight;}if(m.type==='pong')ping=Math.round(performance.now()-m.t);if(m.type==='state'){onlineCount=m.players.length;const ids=new Set();for(const p of m.players){if(p.id===ownId)continue;ids.add(p.id);if(!remote.has(p.id)){const model=pessoa(0);cena.add(model.raiz);remote.set(p.id,{model,x:p.x,z:p.z,f:0,p});}remote.get(p.id).p=p;}for(const [id,v] of remote)if(!ids.has(id)){dropActor(v);remote.delete(id);}}if(m.type==='full')onlineLabel.textContent='Sala cheia';}catch{}};socket.onclose=()=>{ownId=null;ping=null;clearRemote();onlineLabel.textContent='Offline • reconectando';setTimeout(connectOnline,5000);};socket.onerror=()=>socket.close();}
 let accountToken='',accountName='';
 const accountPanel=document.createElement('div');accountPanel.style.cssText='position:fixed;right:8px;top:8px;z-index:1001;background:#17251eee;color:white;padding:8px;border-radius:8px;font:13px system-ui;max-width:220px';accountPanel.innerHTML='<button id="eldAccount">Conta / Chat</button><div id="eldAccountBody" hidden><input id="eldName" placeholder="Nome de usuário" maxlength="20"><input id="eldPass" type="password" placeholder="Senha (8+ caracteres)"><button id="eldLogin">Entrar</button> <button id="eldRegister">Criar conta</button><div id="eldMsg" role="status"></div><div id="eldChatLog" style="max-height:100px;overflow:auto;overflow-wrap:anywhere"></div><input id="eldChat" maxlength="180" placeholder="Mensagem"><button id="eldSend">Enviar</button><button id="eldSave">Salvar online</button></div>';document.body.append(accountPanel);accountPanel.addEventListener('keydown',e=>e.stopPropagation());accountPanel.addEventListener('keyup',e=>e.stopPropagation());$('eldAccount').onclick=()=>$('eldAccountBody').hidden=!$('eldAccountBody').hidden;
-async function accountAction(action){try{const r=await fetch('/api/account/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('eldName').value,password:$('eldPass').value})});const j=await r.json();if(!r.ok)throw Error(j.error);accountToken=j.token;accountName=j.user;$('eldPass').value='';if(socket?.readyState===1)socket.send(JSON.stringify({type:'auth',token:accountToken}));const saved=await fetch('/api/save',{headers:{Authorization:'Bearer '+accountToken}});if(!saved.ok)throw Error('Falha ao carregar progresso');const result=await saved.json();if(result.save&&confirm('Carregar progresso da conta?')){Object.assign(dados,result.save);salvar();}$('eldMsg').textContent='Conectado: '+accountName;}catch(e){$('eldMsg').textContent=e.message;}}
+async function accountAction(action){try{const r=await fetch('/api/account/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('eldName').value,password:$('eldPass').value})});const j=await r.json();if(!r.ok)throw Error(j.error);accountToken=j.token;accountName=j.user;$('eldPass').value='';if(socket?.readyState===1)socket.send(JSON.stringify({type:'auth',token:accountToken}));const saved=await fetch('/api/save',{headers:{Authorization:'Bearer '+accountToken}});if(!saved.ok)throw Error('Falha ao carregar progresso');const result=await saved.json();if(result.save&&confirm('Carregar progresso da conta?')){Object.assign(dados,{sinoEtapa:0},result.save);salvar();}$('eldMsg').textContent='Conectado: '+accountName;}catch(e){$('eldMsg').textContent=e.message;}}
 $('eldLogin').onclick=()=>accountAction('login');$('eldRegister').onclick=()=>accountAction('register');$('eldSend').onclick=()=>{if(accountToken&&socket?.readyState===1){socket.send(JSON.stringify({type:'chat',text:$('eldChat').value}));$('eldChat').value='';}else $('eldMsg').textContent='Entre na conta primeiro';};$('eldSave').onclick=async()=>{try{if(!accountToken)throw Error('Entre na conta primeiro');const r=await fetch('/api/save',{method:'PUT',headers:{Authorization:'Bearer '+accountToken,'Content-Type':'application/json'},body:JSON.stringify({save:dados})});if(!r.ok)throw Error('Falha ao salvar');$('eldMsg').textContent='Progresso salvo no servidor';}catch(e){$('eldMsg').textContent=e.message;}};
 const community=document.createElement('section');community.style.cssText='margin-top:8px;max-height:220px;overflow:auto';community.innerHTML='<button id="eldCommunity">Guildas e ranking</button><div id="eldCommunityBody" hidden><input id="eldGuildName" maxlength="24" placeholder="Nome da guilda"><button id="eldGuildCreate">Criar</button><button id="eldGuildJoin">Entrar</button><button id="eldGuildLeave">Sair</button><pre id="eldCommunityInfo" style="white-space:pre-wrap"></pre></div>'; $('eldAccountBody').append(community);
 async function communityRequest(action){const out=$('eldCommunityInfo');try{if(!accountToken)throw Error('Entre na conta primeiro');const headers={Authorization:'Bearer '+accountToken,'Content-Type':'application/json'};if(action){const r=await fetch('/api/guild',{method:'POST',headers,body:JSON.stringify({action,name:$('eldGuildName').value.trim()})});if(!r.ok){const j=await r.json().catch(()=>({}));throw Error(j.error||'Falha na guilda');}}const r=await fetch('/api/community',{headers});if(!r.ok)throw Error('Falha ao consultar comunidade');const j=await r.json();out.textContent=['Sua guilda: '+(j.guild||'Nenhuma'),'','GUILDAS ABERTAS',...j.guilds.map(g=>g.name+' ('+g.members.length+'/10): '+g.members.join(', ')),'','RANKING • TEMPO ONLINE',...j.ranking.map((a,i)=>(i+1)+'. '+a.name+' — '+a.minutes+' min')].join('\n');}catch(e){out.textContent=e.message;}}
@@ -1995,7 +2003,7 @@ let energiaArcana=0, proximoPoder=0, efeitoArcano=null;
 const painelArcano=document.createElement('div');painelArcano.id='eldSkills';painelArcano.style.cssText='position:fixed;bottom:14px;right:108px;z-index:901;display:flex;gap:6px;align-items:center';
 const habilidade=document.createElement('button'),supremo=document.createElement('button');painelArcano.append(habilidade,supremo);document.body.append(painelArcano);
 function poderClasse(){return poderes[dados.visual?.classe]||poderes.Guerreiro;}
-function arcano(ultimate){if(!jogando||abriu||!menu.hidden||!ownId||socket?.readyState!==1)return;const now=performance.now(),p=poderClasse();if(ultimate?energiaArcana<100:now<proximoPoder||stamina<20)return;if(ultimate)energiaArcana=0;else{stamina-=20;proximoPoder=now+p[5]*1000;energiaArcana=Math.min(100,energiaArcana+25);}const alcance=ultimate?Math.max(8,p[3]):p[3];let hits=0;for(const a of inimigos){if(a.hp<=0||hypot(a.x-px,a.z-pz)>alcance)continue;a.hp-=Math.round((p[4]+dados.nivel*4)*(ultimate?2.5:1));hits++;if(a.hp<=0){a.volta=now+32000;a.g.visible=false;dados.vitorias++;dados.xp+=5;dados.moedas+=10;}}if(dados.visual?.classe==='Paladino'||dados.visual?.classe==='Druida')hp=Math.min(100,hp+(ultimate?35:15));if(efeitoArcano){vila.remove(efeitoArcano.mesh);efeitoArcano.mesh.geometry.dispose();efeitoArcano.mesh.material.dispose();}const mesh=new THREE.Mesh(new THREE.RingGeometry(.85,1,64),new THREE.MeshBasicMaterial({color:p[2],transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false}));mesh.rotation.x=-Math.PI/2;mesh.position.set(px,.12+floorAt(px,pz),pz);vila.add(mesh);efeitoArcano={mesh,at:now,alcance};nota(ultimate?130:330,.35,.08,'triangle');avisar((ultimate?'SUPREMO: ':'')+p[0]+' • '+hits+' alvos');hud();salvar();}
+function arcano(ultimate){if(!jogando||abriu||!menu.hidden||!ownId||socket?.readyState!==1)return;const now=performance.now(),p=poderClasse();if(ultimate?energiaArcana<100:now<proximoPoder||stamina<20)return;if(ultimate)energiaArcana=0;else{stamina-=20;proximoPoder=now+p[5]*1000;energiaArcana=Math.min(100,energiaArcana+25);}const alcance=ultimate?Math.max(8,p[3]):p[3];let hits=0;for(const a of inimigos){if((a.boss&&stage()!==2)||a.hp<=0||hypot(a.x-px,a.z-pz)>alcance)continue;const damage=Math.round((p[4]+dados.nivel*4)*(ultimate?2.5:1));a.hp-=damage;damageText(a,damage);hits++;if(a.hp<=0)victory(a);}if(dados.visual?.classe==='Paladino'||dados.visual?.classe==='Druida')hp=Math.min(100,hp+(ultimate?35:15));if(efeitoArcano){vila.remove(efeitoArcano.mesh);efeitoArcano.mesh.geometry.dispose();efeitoArcano.mesh.material.dispose();}const mesh=new THREE.Mesh(new THREE.RingGeometry(.85,1,64),new THREE.MeshBasicMaterial({color:p[2],transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false}));mesh.rotation.x=-Math.PI/2;mesh.position.set(px,.12+floorAt(px,pz),pz);vila.add(mesh);efeitoArcano={mesh,at:now,alcance};nota(ultimate?130:330,.35,.08,'triangle');if(hits===0||now>msgAte)avisar((ultimate?'SUPREMO: ':'')+p[0]+' • '+hits+' alvos');hud();salvar();}
 habilidade.onclick=()=>arcano(false);supremo.onclick=()=>arcano(true);addEventListener('keydown',e=>{if(e.repeat||/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName||''))return;if(e.key.toLowerCase()==='k')arcano(false);if(e.key.toLowerCase()==='l')arcano(true);});
 function atualizarArcano(){const now=performance.now(),p=poderClasse();painelArcano.style.display=jogando&&!abriu&&menu.hidden?'flex':'none';habilidade.textContent=p[0]+' [K] '+Math.max(0,Math.ceil((proximoPoder-now)/1000))+'s';supremo.textContent='Supremo [L] '+energiaArcana+'%';habilidade.disabled=now<proximoPoder||stamina<20;supremo.disabled=energiaArcana<100;if(efeitoArcano){const t=(now-efeitoArcano.at)/650;if(t>=1){vila.remove(efeitoArcano.mesh);efeitoArcano.mesh.geometry.dispose();efeitoArcano.mesh.material.dispose();efeitoArcano=null;}else{efeitoArcano.mesh.scale.setScalar(.3+t*efeitoArcano.alcance);efeitoArcano.mesh.material.opacity=.85*(1-t);}}}
 
@@ -2009,8 +2017,126 @@ $("eldOptions").insertBefore(scrollChoices,$("eldEnter"));scrollChoices.append(f
 const landmark=grupo(vila,0,0,154);C(landmark,0xd6d4df,0,.12,0,2.8,.24,2.8);C(landmark,0x657eaa,0,.5,0,.8,.65,.8);const crystal=K(landmark,0x75e7f5,0,1.8,0,.62,1.8,.62);crystal.material=new T.MeshToonMaterial({color:0x75e7f5,emissive:0x237d99,emissiveIntensity:.7,gradientMap:toonRamp});
 for(let i=0;i<8;i++){let a=i*Math.PI/4;C(landmark,0xb9a47e,Math.cos(a)*2.4,.22,Math.sin(a)*2.4,.16,.44,.16);}
 obst.push([0,154,.9,.9]);
-const quest=document.createElement('div');quest.style.cssText='position:fixed;left:12px;top:85px;max-width:180px;padding:8px;background:#142638c9;border-left:2px solid #e6c37b;color:#fff;font:12px system-ui;pointer-events:none;z-index:900';document.body.append(quest);
-function eldDiscovery(){quest.hidden=!jogando||!menu.hidden;crystal.rotation.y=tempo*.6;crystal.position.y=1.8+Math.sin(tempo*2)*.12;if(!jogando)return;const d=Math.hypot(px,pz-154);quest.textContent=seasons[season]+' · '+(inTunnel(px,pz)?'Gruta de Cristal':max(abs(px),abs(pz))>=168?'X '+Math.round(px)+'  Z '+Math.round(pz):dados.miranteDescoberto?'Gruta ao sul · '+Math.round(hypot(px,pz-224))+' m':'Mirante ao sul · '+Math.round(d)+' m');if(d<4&&!dados.miranteDescoberto){dados.miranteDescoberto=true;dados.xp+=20;dados.moedas+=15;salvar();avisar('Mirante Arcano descoberto! +20 XP · +15 moedas');}}
+// O sino da ponte • encontro pessoal, como os demais monstros de Eldora.
+const stage=()=>dados.sinoEtapa||0;
+const sentry={...fera(),x:0,z:44,baseX:0,baseZ:44,hp:220,cd:0,volta:0,boss:true,charge:0};
+inimigos.push(sentry);
+const jewel=new T.MeshBasicMaterial({color:0x72f7ff});
+sentry.g.visible=false;sentry.g.scale.setScalar(1.55);
+for(const sign of [-1,1]){
+ for(let i=0;i<3;i++){
+  K(sentry.b,i===1?jewel:0x6062ba,sign*(.64+i*.15),1.22-i*.09,.15-i*.35,.22,1.08,.21,-.4,0,-sign*(.4+i*.16));
+ }
+ K(sentry.b,0xffc977,sign*.59,1.88,.21,.13,1.04,.13,-.39,0,-sign*.41);
+}
+const crown=new T.Mesh(new T.OctahedronGeometry(.25),jewel);crown.position.set(0,1.72,.91);crown.scale.y=1.6;sentry.b.add(crown);
+function circle(inner,color,alpha){
+ const r=new T.Mesh(new T.RingGeometry(inner,1,64),new T.MeshBasicMaterial({transparent:true,color,opacity:alpha,depthWrite:false,side:T.DoubleSide}));
+ r.rotation.x=-PI/2;r.visible=false;vila.add(r);return r;
+}
+const warning=circle(.945,0xff4527,.96),pulse=circle(.001,0xff471f,.33);
+function cancelCast(){sentry.charge=0;warning.visible=pulse.visible=false;}
+function guardian(dt,now){
+ const a=sentry,d=hypot(px-a.x,pz-a.z);
+ if(stage()!==2||!jogando){a.g.visible=false;cancelCast();return;}
+ const enraged=a.hp<=110;
+ jewel.color.setHex(enraged?0xff552d:0x72f7ff);
+ a.g.visible=d<42;
+ if(d>17||!ativo){
+  cancelCast();a.x=0;a.z=44;a.hp=220;a.cd=now+800;
+ }else if(a.charge>0){
+  a.charge=max(0,a.charge-dt);
+  pulse.scale.setScalar(a.radius*(1-a.charge/a.duration));
+  if(!a.charge){
+   cancelCast();a.cd=now+(enraged?1150:1750);
+   atingir(a.x,a.z);
+   if(d<a.radius&&altura<.55){
+    hp-=Math.max(1,Math.round(((enraged?29:21)-(dados.enc.protecao||0)*2)*(buff('resistencia')?.55:1)));
+    if(hp<=0){px=0;pz=8.5;hp=100;a.hp=220;avisar('Volte à ponte para tentar de novo');}
+    else avisar('Pule quando o círculo encher!');
+   }else avisar('Esquiva perfeita!');
+   hud();
+  }
+ }else if(d<3.6&&now>a.cd){
+  a.radius=enraged?4.7:3.95;a.duration=a.charge=enraged?.86:1.2;
+  for(const r of [warning,pulse]){r.visible=true;r.position.set(a.x,.14,a.z);}
+  warning.scale.setScalar(a.radius);pulse.scale.setScalar(.001);nota(125,.24,.05);
+ }else if(d>2.1){
+  const k=dt*(enraged?3.25:2.2)/d;
+  const x=a.x+(px-a.x)*k,z=a.z+(pz-a.z)*k;
+  if(livre(x,z)&&hypot(x,z-44)<6&&z>40){a.x=x;a.z=z;}
+ }
+ a.g.position.set(a.x,0,a.z);a.g.rotation.y=Math.atan2(px-a.x,pz-a.z);
+ a.b.position.y=.07*abs(sin(tempo*5));a.b.rotation.x=a.charge?-.28:0;
+}
+function progressTo(n,msg){
+ if(stage()!==n-1)return;
+ dados.sinoEtapa=n;salvar();avisar(msg);nota(740,.25,.04);
+}
+function victory(a){
+ a.hp=0;
+ a.g.visible=false;dados.vitorias++;
+ if(a.boss){
+  cancelCast();dados.xp+=50;dados.moedas+=80;dados.pocoes.vida+=2;
+  progressTo(3,'Sino liberto! +80 moedas · +50 XP · +2 poções de vida');
+ }else{
+  a.volta=performance.now()+32000;dados.xp+=5;dados.moedas+=10;
+  if(stage()===1)progressTo(2,'O Guardião despertou na ponte ao sul!');
+  else avisar('+10 moedas');
+ }
+}
+const combatUI=document.createElement('div');
+combatUI.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:910;color:white;font:12px system-ui';
+combatUI.innerHTML='<div id="enemyLife"><b></b><div><i></i></div><small></small></div><div id="routeTip">◆</div>';
+document.body.append(combatUI);
+const lifeBox=$('enemyLife'),tip=$('routeTip'),point=new T.Vector3();
+const floats=[];
+function damageText(a,n){
+ const el=document.createElement('strong');el.className='hitValue';el.textContent='−'+n;
+ combatUI.append(el);floats.push({el,at:performance.now(),x:a.x,y:a.boss?3.2:1.95,z:a.z});
+}
+function projectAt(el,x,y,z){
+ point.set(x,y,z).project(cam);el.hidden=abs(point.x)>1||abs(point.y)>1||abs(point.z)>1;
+ if(!el.hidden){el.style.left=(50+point.x*50)+'%';el.style.top=(50-point.y*50)+'%';}
+}
+function trail(now){
+ combatUI.hidden=!jogando||abriu||!menu.hidden;
+ if(combatUI.hidden)return;
+ for(let i=floats.length-1;i>=0;i--){
+  const f=floats[i],t=(now-f.at)/800;
+  if(t>=1){f.el.remove();floats.splice(i,1);continue;}
+  projectAt(f.el,f.x,f.y+t,f.z);f.el.style.opacity=String(min(1,(1-t)*3));
+ }
+ const dist=a=>hypot(a.x-px,a.z-pz);
+ const nearest=arr=>arr.reduce((b,a)=>!b||dist(a)<dist(b)?a:b,null);
+ const foes=inimigos.filter(a=>a.hp>0&&(!a.boss||stage()===2));
+ const focus=stage()===2&&dist(sentry)<13?sentry:nearest(foes);
+ lifeBox.hidden=!focus||dist(focus)>(focus.boss?13:8);
+ if(!lifeBox.hidden){
+  lifeBox.querySelector('b').textContent=(focus.boss?'Guardião do Sino':'Fera sombria')+'  ·  '+focus.hp+' PV';
+  lifeBox.querySelector('i').style.width=100*focus.hp/(focus.boss?220:60)+'%';
+  lifeBox.querySelector('small').textContent=focus.charge?'Pule ou saia do círculo!':focus.boss&&focus.hp<=110?'Fúria · ataque acelerado':'';
+ }
+ const n=stage();tip.hidden=true;
+ if(n>=3)return;
+ const target=n===0?nearest(veios.filter(v=>!(dados.coletas[v.id]>Date.now()))):n===1?nearest(foes):sentry;
+ const title=['Minere um veio','Derrote uma fera','Vença o Guardião'][n];
+ const action=n===0?(dados.arma===2?'Use Minerar':'Equipe a picareta'):(dados.arma===2?'Equipe a espada':'Ataque ou use sua habilidade');
+ const turn=target?Math.atan2(target.x-px,pz-target.z)+yaw:0;
+ const dir=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(turn*4/PI)%8+8)%8];
+ const hint=target?dir+' '+Math.round(dist(target))+' m':'Aguarde o minério';
+ const key=n+hint+action;
+ if(quest.dataset.route!==key){
+  quest.dataset.route=key;
+  quest.innerHTML='<small>O SINO DA PONTE  ·  '+(n+1)+'/3</small><br><b>'+title+'</b>  '+hint+'<br>'+action;
+ }
+ if(target&&dist(target)>2.8&&(lifeBox.hidden||focus!==target)){
+  projectAt(tip,target.x,(target.boss?3.8:n?2.45:1.8)+.12*sin(tempo*3),target.z);
+ }
+}
+
+const quest=document.createElement("div");quest.id="sino";quest.style.cssText='position:fixed;left:12px;top:85px;max-width:180px;padding:8px;background:#142638c9;border-left:2px solid #e6c37b;color:#fff;font:12px system-ui;pointer-events:none;z-index:900';document.body.append(quest);
+function eldDiscovery(){quest.hidden=!jogando||!menu.hidden||abriu;crystal.rotation.y=tempo*.6;crystal.position.y=1.8+Math.sin(tempo*2)*.12;if(!jogando)return;const d=Math.hypot(px,pz-154);if(stage()>=3){quest.dataset.route="";quest.textContent=seasons[season]+' · '+(inTunnel(px,pz)?'Gruta de Cristal':max(abs(px),abs(pz))>=168?'X '+Math.round(px)+'  Z '+Math.round(pz):dados.miranteDescoberto?'Gruta ao sul · '+Math.round(hypot(px,pz-224))+' m':'Mirante ao sul · '+Math.round(d)+' m');}if(d<4&&!dados.miranteDescoberto){dados.miranteDescoberto=true;dados.xp+=20;dados.moedas+=15;salvar();avisar('Mirante Arcano descoberto! +20 XP · +15 moedas');}}
 const landscape=document.createElement('div');landscape.textContent='↻ Gire o celular para jogar na horizontal';landscape.style.cssText='display:none;position:fixed;bottom:0;left:0;right:0;text-align:center;padding:6px;background:#17243a;color:white;z-index:4000;pointer-events:none;font:12px system-ui';document.body.append(landscape);const landscapeCSS=document.createElement('style');landscapeCSS.textContent='@media (orientation:portrait) and (max-width:800px){body #eldLandscape{display:block!important}} #eldOptions,#eldOptions *{touch-action:pan-y} #eldOptions input,#eldOptions select,#eldOptions button{touch-action:manipulation}';landscape.id='eldLandscape';document.head.append(landscapeCSS);
 
 requestAnimationFrame(quadro);
